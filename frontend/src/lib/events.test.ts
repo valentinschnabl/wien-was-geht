@@ -58,11 +58,10 @@ describe("events.ts — Category and Venue Hubs & Structured Data", () => {
     it("should have complete SEO metadata for every category", () => {
       for (const [slug, config] of Object.entries(CATEGORIES_CONFIG)) {
         expect(config.name).toBeTruthy();
-        expect(config.title).toContain("WienWasGeht");
+        // The root layout template appends "| WienWasGeht"
+        expect(config.title).not.toContain("WienWasGeht");
         expect(config.description.length).toBeGreaterThan(30);
-        expect(config.keywords.length).toBeGreaterThanOrEqual(3);
         expect(config.heading).toBeTruthy();
-        expect(config.introText).toBeTruthy();
 
         if (slug === "free") {
           expect(config.onlyFree).toBe(true);
@@ -87,9 +86,9 @@ describe("events.ts — Category and Venue Hubs & Structured Data", () => {
       for (const [, config] of Object.entries(LOCATIONS_CONFIG)) {
         expect(config.name).toBeTruthy();
         expect(config.searchTerm).toBeTruthy();
-        expect(config.title).toContain("WienWasGeht");
+        // The root layout template appends "| WienWasGeht"
+        expect(config.title).not.toContain("WienWasGeht");
         expect(config.description).toBeTruthy();
-        expect(config.keywords.length).toBeGreaterThanOrEqual(2);
       }
     });
   });
@@ -174,16 +173,21 @@ describe("events.ts — Category and Venue Hubs & Structured Data", () => {
       expect(ev1.location.geo.latitude).toBe(48.2185);
       expect(ev1.location.geo.longitude).toBe(16.3912);
       expect(ev1.offers.url).toBe("https://example.com/event-1");
-      expect(ev1.offers.validFrom).toBeTruthy();
-      expect(ev1.performer).toBeDefined();
-      expect(ev1.performer.name).toBeTruthy();
+      expect(ev1.offers.price).toBeUndefined(); // paid, price unknown: no guessed price
+      expect(ev1.image).toEqual(["https://example.com/image-1.jpg"]);
+      // No guessed data
+      expect(ev1.performer).toBeUndefined();
+      expect(ev1.organizer).toBeUndefined();
+      expect(ev1.offers.validFrom).toBeUndefined();
+      expect(ev1.location.address.postalCode).toBeUndefined();
 
       // Second item (free event)
       const ev2 = items?.[1].item;
       expect(ev2.name).toBe("Free Jazz Session");
       expect(ev2.offers.price).toBe("0");
-      expect(ev2.offers.validFrom).toBeTruthy();
-      expect(ev2.image[0]).toContain("og-image.png"); // fallback
+      expect(ev2.offers.priceCurrency).toBe("EUR");
+      expect(ev2.offers.url).toContain("/?event=evt-2");
+      expect(ev2.image).toBeUndefined(); // no stock image fallback
     });
 
     it("should omit geo coordinates if latitude/longitude are zero or missing", () => {
@@ -199,6 +203,8 @@ describe("events.ts — Category and Venue Hubs & Structured Data", () => {
       const jsonLd = generateEventJsonLd(eventWithoutCoords, siteUrl);
       const item = jsonLd?.itemListElement[0].item;
       expect(item.location.geo).toBeUndefined();
+      // No URL and not free: no offer at all
+      expect(item.offers).toBeUndefined();
     });
 
     it("should cap the ItemList at maximum 50 events", () => {

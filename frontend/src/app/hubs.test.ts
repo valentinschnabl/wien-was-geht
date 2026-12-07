@@ -57,7 +57,7 @@ describe("Hub Pages — Static Generation & Metadata", () => {
       expect(slugs).toEqual(Object.keys(LOCATIONS_CONFIG));
     });
 
-    it("should generate SEO metadata with canonical, title, and keywords for venue", async () => {
+    it("should generate SEO metadata with canonical and title for venue", async () => {
       const meta = await generateVenueMetadata({
         params: Promise.resolve({ slug: "arena-wien" }),
       });
@@ -67,7 +67,7 @@ describe("Hub Pages — Static Generation & Metadata", () => {
       expect(meta.alternates?.canonical).toBe(
         "https://www.wienwasgeht.at/venue/arena-wien"
       );
-      expect(meta.keywords).toContain("Arena Wien");
+      expect(meta.keywords).toBeUndefined();
     });
 
     it("should return empty metadata for unknown venue slug", async () => {

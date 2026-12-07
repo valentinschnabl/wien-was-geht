@@ -12,16 +12,9 @@ type Props = {
 };
 
 export const metadata: Metadata = {
-  title: "Weekend Events in Vienna — What's on This Weekend? | WienWasGeht",
+  title: "Weekend Events in Vienna — What's on This Weekend?",
   description:
     "What to do this weekend in Vienna? The best live concerts, club parties, flea markets, and culture highlights on the interactive live Vienna map.",
-  keywords: [
-    "Vienna events weekend",
-    "What to do in Vienna this weekend",
-    "Vienna weekend parties",
-    "Vienna nightlife weekend",
-    "Events Wien Wochenende",
-  ],
   alternates: {
     canonical: `${siteUrl}/weekend`,
   },
@@ -75,15 +68,6 @@ export default async function WeekendPage({ searchParams }: Props) {
           dangerouslySetInnerHTML={{ __html: JSON.stringify(eventJsonLd) }}
         />
       )}
-
-      {/* Semantic Crawler Structure (Indexed by Googlebot) */}
-      <section className="sr-only" aria-label={heading}>
-        <h2>{heading}</h2>
-        <p>
-          What&apos;s on this weekend in Vienna? Find the best parties, live concerts,
-          art exhibitions, and street food gatherings for Friday, Saturday, and Sunday.
-        </p>
-      </section>
 
       {/* Map view */}
       <EventMap

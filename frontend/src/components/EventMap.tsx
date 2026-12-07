@@ -11,6 +11,7 @@ import type { EventRecord, UserLocation } from "./MapView";
 import { calculateDistanceKm } from "@/lib/distance";
 import { buildOverloadedUrl, parseUrlFilters } from "@/lib/routing";
 import { getVenueSlug } from "@/lib/events";
+import { getPageCopy } from "@/lib/page-copy";
 
 type QuickFilter = "all" | "live" | "tomorrow";
 
@@ -341,6 +342,14 @@ export default function EventMap({
   };
 
   const nextTomorrowFilter: QuickFilter = quickFilter === "tomorrow" ? "all" : "tomorrow";
+
+  const pageCopy = getPageCopy({
+    pathname,
+    category: selectedCategory,
+    onlyFree,
+    quickFilter,
+    language,
+  });
 
   const venueHref = (venueName: string | null | undefined) => {
     const slug = getVenueSlug(venueName);
@@ -703,7 +712,7 @@ export default function EventMap({
         <div className="header-branding">
           <div className="city-badge-row">
             <a href="/" style={{ textDecoration: "none", color: "inherit" }} title="WienWasGeht — Startseite">
-              <h1 className="header-title">{t.appTitle}</h1>
+              <span className="header-title">{t.appTitle}</span>
             </a>
             <span className="stats-pill">
               {quickFilter === "tomorrow" ? (
@@ -718,13 +727,8 @@ export default function EventMap({
               )}
             </span>
           </div>
-          <p className="header-subtitle">
-            {quickFilter === "tomorrow"
-              ? language === "de"
-                ? "Events & Kultur morgen in Wien"
-                : "Tomorrow's events & culture in Vienna"
-              : t.appSubtitle}
-          </p>
+          {/* Page H1: follows the current page and filters (e.g. "Clubs & Partys heute in Wien") */}
+          <h1 className="header-subtitle">{pageCopy.heading}</h1>
         </div>
 
         <div className="header-actions">
@@ -1110,6 +1114,9 @@ export default function EventMap({
                   </label>
                 </div>
               </div>
+
+              {/* Short visible intro for the current page (replaces the old hidden crawler text) */}
+              <p className="list-intro">{pageCopy.intro}</p>
 
               {/* Search bar strictly over events */}
               <div className="sidebar-search-container">

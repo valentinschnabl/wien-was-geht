@@ -12,16 +12,9 @@ type Props = {
 };
 
 export const metadata: Metadata = {
-  title: "Events Tomorrow in Vienna — Concerts, Parties & Culture | WienWasGeht",
+  title: "Events Tomorrow in Vienna — Concerts, Parties & Culture",
   description:
     "What's on tomorrow in Vienna? Find live concerts, club parties, theatre, and culture highlights for tomorrow in Vienna on the interactive live map.",
-  keywords: [
-    "Events tomorrow in Vienna",
-    "Vienna events tomorrow",
-    "Things to do in Vienna tomorrow",
-    "Vienna concerts tomorrow",
-    "Events morgen Wien",
-  ],
   alternates: {
     canonical: `${siteUrl}/tomorrow`,
   },
@@ -89,30 +82,6 @@ export default async function TomorrowPage({ searchParams }: Props) {
           dangerouslySetInnerHTML={{ __html: JSON.stringify(eventJsonLd) }}
         />
       )}
-
-      {/* Semantic Crawler Structure (Indexed by Googlebot) */}
-      <section className="sr-only" aria-label={heading}>
-        <h2>{heading}</h2>
-        <p>
-          Plan your day tomorrow in Vienna: live music, theatre, art vernissages,
-          clubbing, and events tomorrow on the interactive live map.
-        </p>
-
-        {tomorrowEvents.length > 0 && (
-          <div>
-            <h3>Highlights Tomorrow in Vienna</h3>
-            <ul>
-              {tomorrowEvents.slice(0, 20).map((ev) => (
-                <li key={ev.id}>
-                  <strong>{ev.title}</strong>
-                  {ev.venueName ? ` — Location: ${ev.venueName}` : ""}
-                  {ev.category ? ` (${ev.category})` : ""}
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-      </section>
 
       {/* Map view automatically set to tomorrow */}
       <EventMap

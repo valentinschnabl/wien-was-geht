@@ -163,9 +163,11 @@ html, body {
   letter-spacing: -0.02em;
 }
 
+/* Page H1, styled as the small line under the brand */
 .header-subtitle {
   color: var(--text-muted);
   font-size: 0.88rem;
+  font-weight: 400;
   margin-top: 2px;
 }
 
@@ -596,6 +598,14 @@ a.badge-cat:hover {
 .sidebar-search-container {
   position: relative;
   width: 100%;
+  margin-bottom: 10px;
+}
+
+/* Short page intro above the event list */
+.list-intro {
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--text-muted);
   margin-bottom: 10px;
 }
 
@@ -2040,8 +2050,14 @@ a.badge-cat:hover {
     font-weight: 700;
   }
 
+  /* The subtitle is the page H1, so keep it visible on mobile (Google indexes the mobile page) */
   .header-subtitle {
-    display: none;
+    font-size: 0.72rem;
+    margin-top: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
   }
 
   .stats-pill {

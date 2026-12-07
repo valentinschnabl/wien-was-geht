@@ -29,7 +29,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: config.title,
     description: config.description,
-    keywords: config.keywords,
     alternates: {
       canonical: pageUrl,
     },
@@ -98,26 +97,6 @@ export default async function VenuePage({ params, searchParams }: Props) {
           dangerouslySetInnerHTML={{ __html: JSON.stringify(eventJsonLd) }}
         />
       )}
-
-      {/* Semantic Crawler Structure (Indexed by Googlebot) */}
-      <section className="sr-only" aria-label={heading}>
-        <h2>{heading}</h2>
-        <p>{config.description}</p>
-
-        {venueEvents.length > 0 && (
-          <div>
-            <h3>Upcoming Events at {config.name}</h3>
-            <ul>
-              {venueEvents.map((ev) => (
-                <li key={ev.id}>
-                  <strong>{ev.title}</strong>
-                  {ev.category ? ` (${ev.category})` : ""}
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-      </section>
 
       {/* Pre-filtered Map View focused on the specific Venue */}
       <EventMap

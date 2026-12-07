@@ -28,7 +28,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: config.title,
     description: config.description,
-    keywords: config.keywords,
     alternates: {
       canonical: pageUrl,
     },
@@ -90,8 +89,6 @@ export default async function CategoryPage({ params, searchParams }: Props) {
     config.description
   );
 
-  const eventHighlights = categoryEvents.slice(0, 20);
-
   return (
     <main className="main-wrapper">
       {eventJsonLd && (
@@ -100,27 +97,6 @@ export default async function CategoryPage({ params, searchParams }: Props) {
           dangerouslySetInnerHTML={{ __html: JSON.stringify(eventJsonLd) }}
         />
       )}
-
-      {/* Semantic Crawler & Screen Reader Structure (Indexed by Googlebot) */}
-      <section className="sr-only" aria-label={config.heading}>
-        <h2>{config.heading}</h2>
-        <p>{config.introText}</p>
-
-        {eventHighlights.length > 0 && (
-          <div>
-            <h3>Current {config.name} Highlights in Vienna</h3>
-            <ul>
-              {eventHighlights.map((ev) => (
-                <li key={ev.id}>
-                  <strong>{ev.title}</strong>
-                  {ev.venueName ? ` — Location: ${ev.venueName}` : ""}
-                  {ev.category ? ` (${ev.category})` : ""}
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-      </section>
 
       {/* Pre-filtered Interactive Map View */}
       <EventMap
