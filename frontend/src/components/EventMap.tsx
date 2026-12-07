@@ -1,13 +1,33 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { usePathname } from "next/navigation";
 import { useEffect, useState, useMemo, useRef } from "react";
+import type { MouseEvent as ReactMouseEvent } from "react";
 import { translations, Language, normalizeCategory, getCategoryLabel, getCategoryIcon } from "@/lib/i18n";
 import LanguageSwitcher from "./LanguageSwitcher";
 import ThemeToggle from "./ThemeToggle";
 import type { EventRecord, UserLocation } from "./MapView";
 import { calculateDistanceKm } from "@/lib/distance";
 import { buildOverloadedUrl, parseUrlFilters } from "@/lib/routing";
+import { getVenueSlug } from "@/lib/events";
+
+type QuickFilter = "all" | "live" | "tomorrow";
+
+// Category filter chips, in display order
+const CATEGORY_CHIPS = [
+  { key: "Culture", icon: "fa-masks-theater", label: "filterCulture" },
+  { key: "Nightlife", icon: "fa-moon", label: "filterNightlife" },
+  { key: "Music", icon: "fa-music", label: "filterMusic" },
+  { key: "Family", icon: "fa-children", label: "filterFamily" },
+  { key: "Sports", icon: "fa-futbol", label: "filterSports" },
+  { key: "Culinary", icon: "fa-utensils", label: "filterCulinary" },
+] as const;
+
+/** True for a plain left click; modified clicks (new tab, new window) keep native link behaviour. */
+function isPlainLeftClick(e: ReactMouseEvent): boolean {
+  return e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
+}
 
 const MapView = dynamic(() => import("./MapView"), {
   ssr: false,
@@ -285,6 +305,47 @@ export default function EventMap({
     if (nextUrl !== currentUrlRelative) {
       window.history.pushState({}, "", nextUrl);
     }
+  };
+
+  // Current pathname (known during SSR too), so filter links render with real hrefs crawlers can follow
+  const pathname = usePathname() ?? "/";
+
+  const filterHref = (
+    nextCategory: string,
+    nextOnlyFree: boolean,
+    nextQuickFilter: QuickFilter
+  ) =>
+    buildOverloadedUrl({
+      currentPath: pathname,
+      category: nextCategory,
+      onlyFree: nextOnlyFree,
+      quickFilter: nextQuickFilter,
+      lang: language,
+    });
+
+  // Filter links keep instant client-side filtering on a plain click,
+  // while ctrl/cmd/middle click still opens the topic page in a new tab.
+  const handleFilterLinkClick = (
+    e: ReactMouseEvent,
+    nextCategory: string,
+    nextOnlyFree: boolean,
+    nextQuickFilter: QuickFilter
+  ) => {
+    if (!isPlainLeftClick(e)) return;
+    e.preventDefault();
+    setSelectedCategory(nextCategory);
+    setOnlyFree(nextOnlyFree);
+    setQuickFilter(nextQuickFilter);
+    setSelectedEvent(null);
+    updateBrowserUrl(nextCategory, nextOnlyFree, nextQuickFilter);
+  };
+
+  const nextTomorrowFilter: QuickFilter = quickFilter === "tomorrow" ? "all" : "tomorrow";
+
+  const venueHref = (venueName: string | null | undefined) => {
+    const slug = getVenueSlug(venueName);
+    if (!slug) return undefined;
+    return `/venue/${slug}${language === "en" ? "?lang=en" : ""}`;
   };
 
   // Handle browser Back/Forward navigation (popstate)
@@ -695,18 +756,14 @@ export default function EventMap({
       {/* Global Category & Live Filter Bar (Always accessible on both Map & List views on Mobile & Desktop) */}
       <div className="global-category-bar">
         <div className="category-chips-scroll">
-          <button
-            type="button"
+          <a
+            href={filterHref(selectedCategory, onlyFree, "all")}
             className={`cat-chip ${quickFilter === "all" ? "active" : ""}`}
-            onClick={() => {
-              setQuickFilter("all");
-              setSelectedEvent(null);
-              updateBrowserUrl(selectedCategory, onlyFree, "all");
-            }}
+            onClick={(e) => handleFilterLinkClick(e, selectedCategory, onlyFree, "all")}
           >
             <i className="fa-solid fa-calendar-day"></i>
             <span>{t.filterToday} ({stats.todayTotal})</span>
-          </button>
+          </a>
 
           <button
             type="button"
@@ -722,117 +779,39 @@ export default function EventMap({
             <span>{t.statusLive} ({stats.liveTotal})</span>
           </button>
 
-          <button
-            type="button"
+          <a
+            href={filterHref(selectedCategory, onlyFree, nextTomorrowFilter)}
             className={`cat-chip cat-chip-tomorrow ${quickFilter === "tomorrow" ? "active" : ""}`}
-            onClick={() => {
-              const next = quickFilter === "tomorrow" ? "all" : "tomorrow";
-              setQuickFilter(next);
-              setSelectedEvent(null);
-              updateBrowserUrl(selectedCategory, onlyFree, next);
-            }}
+            onClick={(e) => handleFilterLinkClick(e, selectedCategory, onlyFree, nextTomorrowFilter)}
           >
             <i className="fa-solid fa-calendar-plus"></i>
             <span>{t.statusTomorrow} ({stats.tomorrowTotal})</span>
-          </button>
+          </a>
 
-          <button
-            type="button"
+          <a
+            href={filterHref(selectedCategory, !onlyFree, quickFilter)}
             className={`cat-chip cat-chip-free ${onlyFree ? "active" : ""}`}
-            onClick={() => {
-              const nextOnlyFree = !onlyFree;
-              setOnlyFree(nextOnlyFree);
-              setSelectedEvent(null);
-              updateBrowserUrl(selectedCategory, nextOnlyFree, quickFilter);
-            }}
+            onClick={(e) => handleFilterLinkClick(e, selectedCategory, !onlyFree, quickFilter)}
           >
             <i className="fa-solid fa-tag"></i>
             <span>{t.filterFree} ({stats.freeTotal})</span>
-          </button>
+          </a>
 
-          <button
-            type="button"
-            className={`cat-chip ${selectedCategory === "Culture" ? "active" : ""}`}
-            onClick={() => {
-              const nextCategory = selectedCategory === "Culture" ? "all" : "Culture";
-              setSelectedCategory(nextCategory);
-              setSelectedEvent(null);
-              updateBrowserUrl(nextCategory, onlyFree, quickFilter);
-            }}
-          >
-            <i className="fa-solid fa-masks-theater"></i>
-            <span>{t.filterCulture} ({stats.categoryCounts.Culture})</span>
-          </button>
-
-          <button
-            type="button"
-            className={`cat-chip ${selectedCategory === "Nightlife" ? "active" : ""}`}
-            onClick={() => {
-              const nextCategory = selectedCategory === "Nightlife" ? "all" : "Nightlife";
-              setSelectedCategory(nextCategory);
-              setSelectedEvent(null);
-              updateBrowserUrl(nextCategory, onlyFree, quickFilter);
-            }}
-          >
-            <i className="fa-solid fa-moon"></i>
-            <span>{t.filterNightlife} ({stats.categoryCounts.Nightlife})</span>
-          </button>
-
-          <button
-            type="button"
-            className={`cat-chip ${selectedCategory === "Music" ? "active" : ""}`}
-            onClick={() => {
-              const nextCategory = selectedCategory === "Music" ? "all" : "Music";
-              setSelectedCategory(nextCategory);
-              setSelectedEvent(null);
-              updateBrowserUrl(nextCategory, onlyFree, quickFilter);
-            }}
-          >
-            <i className="fa-solid fa-music"></i>
-            <span>{t.filterMusic} ({stats.categoryCounts.Music})</span>
-          </button>
-
-          <button
-            type="button"
-            className={`cat-chip ${selectedCategory === "Family" ? "active" : ""}`}
-            onClick={() => {
-              const nextCategory = selectedCategory === "Family" ? "all" : "Family";
-              setSelectedCategory(nextCategory);
-              setSelectedEvent(null);
-              updateBrowserUrl(nextCategory, onlyFree, quickFilter);
-            }}
-          >
-            <i className="fa-solid fa-children"></i>
-            <span>{t.filterFamily} ({stats.categoryCounts.Family})</span>
-          </button>
-
-          <button
-            type="button"
-            className={`cat-chip ${selectedCategory === "Sports" ? "active" : ""}`}
-            onClick={() => {
-              const nextCategory = selectedCategory === "Sports" ? "all" : "Sports";
-              setSelectedCategory(nextCategory);
-              setSelectedEvent(null);
-              updateBrowserUrl(nextCategory, onlyFree, quickFilter);
-            }}
-          >
-            <i className="fa-solid fa-futbol"></i>
-            <span>{t.filterSports} ({stats.categoryCounts.Sports})</span>
-          </button>
-
-          <button
-            type="button"
-            className={`cat-chip ${selectedCategory === "Culinary" ? "active" : ""}`}
-            onClick={() => {
-              const nextCategory = selectedCategory === "Culinary" ? "all" : "Culinary";
-              setSelectedCategory(nextCategory);
-              setSelectedEvent(null);
-              updateBrowserUrl(nextCategory, onlyFree, quickFilter);
-            }}
-          >
-            <i className="fa-solid fa-utensils"></i>
-            <span>{t.filterCulinary} ({stats.categoryCounts.Culinary})</span>
-          </button>
+          {CATEGORY_CHIPS.map((chip) => {
+            const isActive = selectedCategory === chip.key;
+            const nextCategory = isActive ? "all" : chip.key;
+            return (
+              <a
+                key={chip.key}
+                href={filterHref(nextCategory, onlyFree, quickFilter)}
+                className={`cat-chip ${isActive ? "active" : ""}`}
+                onClick={(e) => handleFilterLinkClick(e, nextCategory, onlyFree, quickFilter)}
+              >
+                <i className={`fa-solid ${chip.icon}`}></i>
+                <span>{t[chip.label]} ({stats.categoryCounts[chip.key]})</span>
+              </a>
+            );
+          })}
         </div>
       </div>
 
@@ -949,18 +928,35 @@ export default function EventMap({
 
               <div className="sidebar-detail-content">
                 <div className="compact-top-tags">
-                  <span
-                    className={`badge badge-cat badge-cat-${normalizeCategory(
-                      selectedEvent.category
-                    ).toLowerCase()}`}
-                  >
-                    <i
-                      className={`fa-solid ${getCategoryIcon(
-                        selectedEvent.category
-                      )}`}
-                    ></i>{" "}
-                    {getCategoryLabel(selectedEvent.category, language)}
-                  </span>
+                  {(() => {
+                    // Category tag always links to its topic page (/category/<slug>).
+                    // Filter in place when that is where in-page filtering would land anyway
+                    // (home and category pages); on venue/weekend pages, navigate normally.
+                    const tagCategory = normalizeCategory(selectedEvent.category);
+                    const topicHref = buildOverloadedUrl({
+                      category: tagCategory,
+                      lang: language,
+                    });
+                    const filtersInPlace = filterHref(tagCategory, false, "all") === topicHref;
+                    return (
+                      <a
+                        href={topicHref}
+                        className={`badge badge-cat badge-cat-${tagCategory.toLowerCase()}`}
+                        onClick={(e) => {
+                          if (filtersInPlace) {
+                            handleFilterLinkClick(e, tagCategory, false, "all");
+                          }
+                        }}
+                      >
+                        <i
+                          className={`fa-solid ${getCategoryIcon(
+                            selectedEvent.category
+                          )}`}
+                        ></i>{" "}
+                        {getCategoryLabel(selectedEvent.category, language)}
+                      </a>
+                    );
+                  })()}
                   {selectedEvent.temporalStatus === "live" && (
                     <span className="badge badge-live">
                       <i className="fa-solid fa-circle badge-dot"></i> {t.statusLive}
@@ -1000,7 +996,17 @@ export default function EventMap({
                 <div className="sidebar-detail-meta">
                   <div>
                     <i className="fa-solid fa-location-dot"></i>{" "}
-                    <strong>{selectedEvent.venueName || t.venueDefault}</strong>
+                    {(() => {
+                      const href = venueHref(selectedEvent.venueName);
+                      const label = <strong>{selectedEvent.venueName || t.venueDefault}</strong>;
+                      return href ? (
+                        <a href={href} className="venue-link">
+                          {label}
+                        </a>
+                      ) : (
+                        label
+                      );
+                    })()}
                   </div>
                   <div>
                     <i className="fa-solid fa-calendar-days"></i>{" "}
@@ -1202,7 +1208,22 @@ export default function EventMap({
                           <h3 className="compact-title">{event.title}</h3>
                           <p className="compact-venue">
                             <i className="fa-solid fa-location-dot"></i>{" "}
-                            {event.venueName || t.venueDefault}
+                            {(() => {
+                              const href = venueHref(event.venueName);
+                              const label = event.venueName || t.venueDefault;
+                              return href ? (
+                                <a
+                                  href={href}
+                                  className="venue-link"
+                                  // Don't also open the event detail when following the venue link
+                                  onClick={(e) => e.stopPropagation()}
+                                >
+                                  {label}
+                                </a>
+                              ) : (
+                                label
+                              );
+                            })()}
                           </p>
 
                           <p className="compact-time-range">

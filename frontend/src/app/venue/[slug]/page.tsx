@@ -7,6 +7,7 @@ import {
   generateEventJsonLd,
   siteUrl,
   SLUG_TO_CATEGORY,
+  venueMatchesHub,
 } from "@/lib/events";
 
 type Props = {
@@ -76,10 +77,7 @@ export default async function VenuePage({ params, searchParams }: Props) {
 
   // Filter events for this venue for structured data
   const venueEvents = initialEvents.filter((ev) => {
-    const matchesVenue =
-      ev.venueName?.toLowerCase().includes(config.searchTerm.toLowerCase()) ??
-      false;
-    if (!matchesVenue) return false;
+    if (!venueMatchesHub(ev.venueName, config)) return false;
     if (isFree && ev.isFree !== true) return false;
     return true;
   });

@@ -395,6 +395,26 @@ html, body {
   min-height: 40px;
 }
 
+/* Chips, category tags and venue names are real links (crawlable topic pages) */
+a.cat-chip,
+a.badge-cat {
+  text-decoration: none;
+}
+
+a.badge-cat:hover {
+  text-decoration: underline;
+}
+
+.venue-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.venue-link:hover {
+  color: var(--accent-primary);
+  text-decoration: underline;
+}
+
 .cat-chip i {
   font-size: 0.92rem;
   color: var(--accent-primary);

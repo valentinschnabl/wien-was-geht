@@ -289,6 +289,26 @@ export interface LocationHubConfig {
   keywords: string[];
 }
 
+/**
+ * Returns true when an event's venue name belongs to the given venue hub.
+ * Shared by the venue hub page filter and the venue links in the event list.
+ */
+export function venueMatchesHub(
+  venueName: string | null | undefined,
+  config: LocationHubConfig
+): boolean {
+  if (!venueName) return false;
+  return venueName.toLowerCase().includes(config.searchTerm.toLowerCase());
+}
+
+/** Finds the venue hub slug (e.g. "flex") for an event's venue name, if one exists. */
+export function getVenueSlug(venueName: string | null | undefined): string | undefined {
+  if (!venueName) return undefined;
+  return Object.keys(LOCATIONS_CONFIG).find((slug) =>
+    venueMatchesHub(venueName, LOCATIONS_CONFIG[slug])
+  );
+}
+
 export const LOCATIONS_CONFIG: Record<string, LocationHubConfig> = {
   "arena-wien": {
     name: "Arena Wien",
