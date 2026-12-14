@@ -8,6 +8,7 @@ import {
   siteUrl,
 } from "@/lib/events";
 import { normalizeCategory } from "@/lib/i18n";
+import { serializeJsonLd } from "@/lib/json-ld";
 
 type Props = {
   params: Promise<{ slug: string }>;
@@ -94,7 +95,7 @@ export default async function CategoryPage({ params, searchParams }: Props) {
       {eventJsonLd && (
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(eventJsonLd) }}
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(eventJsonLd) }}
         />
       )}
 

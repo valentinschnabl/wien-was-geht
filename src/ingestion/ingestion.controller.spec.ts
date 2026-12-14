@@ -1,6 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { UnauthorizedException } from '@nestjs/common';
-import { IngestionController } from './ingestion.controller';
+import {
+  ServiceUnavailableException,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { IngestionController, isValidAdminKey } from './ingestion.controller';
 import { IngestionService } from './ingestion.service';
 
 describe('IngestionController', () => {
@@ -36,10 +39,20 @@ describe('IngestionController', () => {
     delete process.env.INGESTION_ADMIN_SECRET;
   });
 
-  it('should allow ingestion run when no secret is configured', async () => {
-    const res = await controller.run();
-    expect(res).toEqual({ fetched: 100, persisted: 90, pruned: 5 });
-    expect(service.run).toHaveBeenCalled();
+  it('should refuse manual runs when no secret is configured (fail closed)', async () => {
+    (service.run as jest.Mock).mockClear();
+    await expect(controller.run()).rejects.toThrow(ServiceUnavailableException);
+    await expect(controller.run('any-key')).rejects.toThrow(
+      ServiceUnavailableException,
+    );
+    expect(service.run).not.toHaveBeenCalled();
+  });
+
+  it('should treat an empty secret as not configured', async () => {
+    process.env.INGESTION_ADMIN_SECRET = '';
+    await expect(controller.run('')).rejects.toThrow(
+      ServiceUnavailableException,
+    );
   });
 
   it('should allow ingestion run when valid x-admin-key is provided', async () => {
@@ -60,5 +73,21 @@ describe('IngestionController', () => {
     await expect(controller.run(undefined)).rejects.toThrow(
       UnauthorizedException,
     );
+  });
+
+  describe('isValidAdminKey', () => {
+    it('accepts only the exact key', () => {
+      expect(isValidAdminKey('super-secret-key', 'super-secret-key')).toBe(
+        true,
+      );
+      expect(isValidAdminKey('super-secret-ke', 'super-secret-key')).toBe(
+        false,
+      );
+      expect(
+        isValidAdminKey('super-secret-key-longer', 'super-secret-key'),
+      ).toBe(false);
+      expect(isValidAdminKey(undefined, 'super-secret-key')).toBe(false);
+      expect(isValidAdminKey('', 'super-secret-key')).toBe(false);
+    });
   });
 });

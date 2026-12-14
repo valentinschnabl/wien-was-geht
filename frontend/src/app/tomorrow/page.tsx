@@ -6,6 +6,7 @@ import {
   siteUrl,
   SLUG_TO_CATEGORY,
 } from "@/lib/events";
+import { serializeJsonLd } from "@/lib/json-ld";
 
 type Props = {
   searchParams?: Promise<{ free?: string; category?: string; lang?: string; event?: string }>;
@@ -79,7 +80,7 @@ export default async function TomorrowPage({ searchParams }: Props) {
       {eventJsonLd && (
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(eventJsonLd) }}
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(eventJsonLd) }}
         />
       )}
 

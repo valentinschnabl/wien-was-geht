@@ -9,6 +9,7 @@ import {
   SLUG_TO_CATEGORY,
   venueMatchesHub,
 } from "@/lib/events";
+import { serializeJsonLd } from "@/lib/json-ld";
 
 type Props = {
   params: Promise<{ slug: string }>;
@@ -94,7 +95,7 @@ export default async function VenuePage({ params, searchParams }: Props) {
       {eventJsonLd && (
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(eventJsonLd) }}
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(eventJsonLd) }}
         />
       )}
 

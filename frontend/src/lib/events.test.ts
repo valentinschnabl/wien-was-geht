@@ -11,6 +11,9 @@ import {
 } from "./events";
 import type { EventRecord } from "@/components/MapView";
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type LooseJson = Record<string, any>;
+
 describe("events.ts — Category and Venue Hubs & Structured Data", () => {
   describe("Category Slug Mappings", () => {
     it("should provide complete bidirectional category-to-slug mappings", () => {
@@ -158,13 +161,14 @@ describe("events.ts — Category and Venue Hubs & Structured Data", () => {
       expect(jsonLd?.description).toBe("Test Description");
       expect(jsonLd?.numberOfItems).toBe(2);
 
-      const items = jsonLd?.itemListElement;
+      // Loose typing so the test can assert that guessed fields are absent
+      const items = jsonLd?.itemListElement as LooseJson[] | undefined;
       expect(items).toHaveLength(2);
 
       // First item
       expect(items?.[0]["@type"]).toBe("ListItem");
       expect(items?.[0].position).toBe(1);
-      const ev1 = items?.[0].item;
+      const ev1 = items?.[0].item as LooseJson;
       expect(ev1["@type"]).toBe("Event");
       expect(ev1.name).toBe("Techno Night at Fluc");
       expect(ev1.startDate).toBe("2026-10-19T23:00:00.000Z");
@@ -182,7 +186,7 @@ describe("events.ts — Category and Venue Hubs & Structured Data", () => {
       expect(ev1.location.address.postalCode).toBeUndefined();
 
       // Second item (free event)
-      const ev2 = items?.[1].item;
+      const ev2 = items?.[1].item as LooseJson;
       expect(ev2.name).toBe("Free Jazz Session");
       expect(ev2.offers.price).toBe("0");
       expect(ev2.offers.priceCurrency).toBe("EUR");
@@ -201,7 +205,7 @@ describe("events.ts — Category and Venue Hubs & Structured Data", () => {
         },
       ];
       const jsonLd = generateEventJsonLd(eventWithoutCoords, siteUrl);
-      const item = jsonLd?.itemListElement[0].item;
+      const item = jsonLd?.itemListElement[0].item as LooseJson;
       expect(item.location.geo).toBeUndefined();
       // No URL and not free: no offer at all
       expect(item.offers).toBeUndefined();
