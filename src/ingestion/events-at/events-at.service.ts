@@ -235,7 +235,8 @@ export class EventsAtService implements IEventProvider {
             description: eventData.description
               ? eventData.description.substring(0, 500)
               : null,
-            category: 'Culture',
+            // events.at has no category data; 'General' lets the AI/keyword categorizer decide
+            category: 'General',
             url,
             imageUrl: null, // Strictly no pictures stored
             startTime: start,

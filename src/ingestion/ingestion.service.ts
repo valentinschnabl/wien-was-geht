@@ -99,7 +99,8 @@ export class IngestionService implements OnModuleInit {
       { name: 'Kultursommer Wien', fetcher: () => this.kultursommerProvider.fetchEvents() },
       { name: 'Luma Vienna', fetcher: () => this.lumaProvider.fetchEvents() },
       { name: 'Vienna Clubs', fetcher: () => this.viennaClubsProvider.fetchEvents() },
-      { name: 'Rausgegangen Wien', fetcher: () => this.rausgegangenProvider.fetchEvents() },
+      // Rausgegangen Wien is disabled: its event pages sit behind a bot-protection challenge
+      // (Bunny Shield, HTTP 403). Re-enable only with permission or an official feed.
       { name: 'WARDA Wien', fetcher: () => this.wardaProvider.fetchEvents() },
       { name: 'Bewegt im Park', fetcher: () => this.bewegtImParkProvider.fetchEvents() },
       { name: 'Wienläuft', fetcher: () => this.wienLaeuftProvider.fetchEvents() },

@@ -4,6 +4,7 @@ import { firstValueFrom } from 'rxjs';
 import { Prisma } from '@prisma/client';
 import { IEventProvider } from '../../interfaces/event-provider.interface';
 import { resolveViennaVenueCoordinates } from '../../common/constants/vienna-venues';
+import { createViennaDate } from '../../common/utils/time.util';
 
 interface RAEventListing {
   id: string;
@@ -16,21 +17,31 @@ interface RAEventListing {
     images?: Array<{
       id: string;
       filename: string;
-      rawUrl?: string;
       type?: string;
     }>;
     venue?: {
       id: string;
       name: string;
       address?: string;
-      latitude?: number;
-      longitude?: number;
       location?: {
         latitude?: number;
         longitude?: number;
       };
     };
   };
+}
+
+// Resident Advisor area id for Vienna (look up via `area(areaUrlName: "vienna", countryUrlCode: "at")`).
+// Note: the old id 44 now points to Paris.
+export const RA_VIENNA_AREA_ID = 450;
+
+/** Parses an RA timestamp. Offset-less values are Vienna local time; values with an offset are kept as-is. */
+export function parseRaLocalTime(value: string): Date {
+  if (/(Z|[+-]\d{2}:?\d{2})$/.test(value)) {
+    return new Date(value);
+  }
+  const [datePart, timePart = '00:00:00'] = value.split('T');
+  return createViennaDate(datePart, timePart);
 }
 
 @Injectable()
@@ -41,14 +52,19 @@ export class ResidentAdvisorService implements IEventProvider {
   constructor(private readonly httpService: HttpService) {}
 
   async fetchEvents(): Promise<Prisma.EventCreateInput[]> {
-    this.logger.log('Fetching Vienna electronic & nightlife events from Resident Advisor...');
+    this.logger.log(
+      'Fetching Vienna electronic & nightlife events from Resident Advisor...',
+    );
 
-    const now = new Date();
-    const todayStr = now.toISOString().split('T')[0];
+    // RA lists events per Vienna calendar day; fetch today and tomorrow (48h window)
+    const viennaDate = (offsetDays: number) =>
+      new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Vienna' }).format(
+        new Date(Date.now() + offsetDays * 24 * 60 * 60 * 1000),
+      );
 
     const query = `
-      query GET_EVENT_LISTINGS($indices: [IndexType!], $filters: [FilterInput], $pageSize: Int, $page: Int) {
-        eventListings(indices: $indices, filters: $filters, pageSize: $pageSize, page: $page) {
+      query GET_EVENT_LISTINGS($filters: FilterInputDtoInput, $pageSize: Int, $page: Int) {
+        eventListings(filters: $filters, pageSize: $pageSize, page: $page) {
           data {
             id
             event {
@@ -60,15 +76,12 @@ export class ResidentAdvisorService implements IEventProvider {
               images {
                 id
                 filename
-                rawUrl
                 type
               }
               venue {
                 id
                 name
                 address
-                latitude
-                longitude
                 location {
                   latitude
                   longitude
@@ -82,18 +95,11 @@ export class ResidentAdvisorService implements IEventProvider {
     `;
 
     const variables = {
-      indices: ['EVENT'],
-      filters: [
-        {
-          type: 'AREA',
-          value: '44', // Area 44 = Vienna / Austria in Resident Advisor GraphQL
-        },
-        {
-          type: 'DATE',
-          value: todayStr,
-        },
-      ],
-      pageSize: 40,
+      filters: {
+        areas: { eq: RA_VIENNA_AREA_ID },
+        listingDate: { gte: viennaDate(0), lte: viennaDate(1) },
+      },
+      pageSize: 100,
       page: 1,
     };
 
@@ -117,8 +123,19 @@ export class ResidentAdvisorService implements IEventProvider {
         ),
       );
 
+      const errors = response.data?.errors;
+      if (Array.isArray(errors) && errors.length > 0) {
+        // RA's GraphQL answers schema errors with HTTP 200, so surface them instead of silently returning 0 events
+        this.logger.error(
+          `Resident Advisor GraphQL error: ${errors.map((e: { message?: string }) => e.message).join('; ')}`,
+        );
+        return [];
+      }
+
       const items = response.data?.data?.eventListings?.data ?? [];
-      this.logger.log(`Fetched ${items.length} raw event listings from Resident Advisor.`);
+      this.logger.log(
+        `Fetched ${items.length} raw event listings from Resident Advisor.`,
+      );
 
       const normalizedEvents: Prisma.EventCreateInput[] = [];
 
@@ -128,15 +145,18 @@ export class ResidentAdvisorService implements IEventProvider {
           continue;
         }
 
-        const startTime = new Date(ev.startTime);
-        const endTime = ev.endTime ? new Date(ev.endTime) : null;
+        // RA returns Vienna local times without a UTC offset (e.g. "2026-12-18T23:00:00.000")
+        const startTime = parseRaLocalTime(ev.startTime);
+        const endTime = ev.endTime ? parseRaLocalTime(ev.endTime) : null;
         const venueName = ev.venue?.name || 'Wien';
 
         // Resolve coordinates: try in-memory first, then API coordinates, then Nominatim geocoding
-        let lat = ev.venue?.latitude ?? ev.venue?.location?.latitude ?? 0;
-        let lng = ev.venue?.longitude ?? ev.venue?.location?.longitude ?? 0;
+        let lat = ev.venue?.location?.latitude ?? 0;
+        let lng = ev.venue?.location?.longitude ?? 0;
 
-        const inMemory = resolveViennaVenueCoordinates(ev.venue?.name) || resolveViennaVenueCoordinates(ev.venue?.address);
+        const inMemory =
+          resolveViennaVenueCoordinates(ev.venue?.name) ||
+          resolveViennaVenueCoordinates(ev.venue?.address);
         if (inMemory) {
           lat = inMemory.lat;
           lng = inMemory.lng;
@@ -161,7 +181,8 @@ export class ResidentAdvisorService implements IEventProvider {
         // Extract flyer / cover image from images array
         let imageUrl: string | null = null;
         if (Array.isArray(ev.images) && ev.images.length > 0) {
-          const flyer = ev.images.find((img) => img.type === 'FLYERFRONT') || ev.images[0];
+          const flyer =
+            ev.images.find((img) => img.type === 'FLYERFRONT') || ev.images[0];
           if (flyer?.filename) {
             imageUrl = flyer.filename.startsWith('http')
               ? flyer.filename
@@ -173,7 +194,9 @@ export class ResidentAdvisorService implements IEventProvider {
           externalId: `ra-${ev.id}`,
           provider: 'RESIDENT_ADVISOR',
           title: ev.title,
-          description: ev.contentUrl ? `Event on Resident Advisor: https://ra.co${ev.contentUrl}` : 'Vienna electronic music event on Resident Advisor.',
+          description: ev.contentUrl
+            ? `Event on Resident Advisor: https://ra.co${ev.contentUrl}`
+            : 'Vienna electronic music event on Resident Advisor.',
           category: 'Nightlife',
           url: eventUrl,
           imageUrl,
@@ -186,7 +209,9 @@ export class ResidentAdvisorService implements IEventProvider {
         });
       }
 
-      this.logger.log(`Normalized ${normalizedEvents.length} events from Resident Advisor for today.`);
+      this.logger.log(
+        `Normalized ${normalizedEvents.length} events from Resident Advisor for today and tomorrow.`,
+      );
       return normalizedEvents;
     } catch (error) {
       this.logger.error('Failed to fetch events from Resident Advisor', error);
@@ -194,24 +219,30 @@ export class ResidentAdvisorService implements IEventProvider {
     }
   }
 
-  private async geocodeAddress(address: string): Promise<{ lat: number; lng: number }> {
+  private async geocodeAddress(
+    address: string,
+  ): Promise<{ lat: number; lng: number }> {
     const fastResolved = resolveViennaVenueCoordinates(address);
     if (fastResolved) return fastResolved;
 
     const query = `${address}, Wien`;
     try {
       const response = await firstValueFrom(
-        this.httpService.get<any>('https://nominatim.openstreetmap.org/search', {
-          headers: {
-            'User-Agent': 'WienWasGehtEventsApp/1.0 (simplyycoding@gmail.com)',
+        this.httpService.get<any>(
+          'https://nominatim.openstreetmap.org/search',
+          {
+            headers: {
+              'User-Agent':
+                'WienWasGehtEventsApp/1.0 (simplyycoding@gmail.com)',
+            },
+            params: {
+              q: query,
+              format: 'json',
+              limit: 1,
+            },
+            timeout: 4000,
           },
-          params: {
-            q: query,
-            format: 'json',
-            limit: 1,
-          },
-          timeout: 4000,
-        }),
+        ),
       );
 
       const data = response.data;
@@ -223,7 +254,9 @@ export class ResidentAdvisorService implements IEventProvider {
         }
       }
     } catch (err) {
-      this.logger.debug(`Nominatim lookup failed for "${query}": ${(err as Error).message}`);
+      this.logger.debug(
+        `Nominatim lookup failed for "${query}": ${(err as Error).message}`,
+      );
     }
 
     return { lat: 0, lng: 0 };

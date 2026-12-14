@@ -314,7 +314,8 @@ describe('IngestionService', () => {
       expect(residentAdvisorService.fetchEvents).toHaveBeenCalled();
       expect(capeetService.fetchEvents).toHaveBeenCalled();
       expect(viennaClubsService.fetchEvents).toHaveBeenCalled();
-      expect(rausgegangenService.fetchEvents).toHaveBeenCalled();
+      // Disabled: site blocks automated access
+      expect(rausgegangenService.fetchEvents).not.toHaveBeenCalled();
       expect(wardaService.fetchEvents).toHaveBeenCalled();
       expect(ohSchonHellService.fetchEvents).toHaveBeenCalled();
       expect(eintrittFreiService.fetchEvents).toHaveBeenCalled();
@@ -425,10 +426,10 @@ describe('IngestionService', () => {
     });
 
     it('should deduplicate events with substring title variations and venue proximity', async () => {
-      mockRausgegangenService.fetchEvents.mockResolvedValueOnce([
+      mockLumaService.fetchEvents.mockResolvedValueOnce([
         {
           externalId: 'rg-1',
-          provider: 'RAUSGEGANGEN',
+          provider: 'LUMA',
           title: 'ALBERT&TINA - Open Air Afterwork',
           startTime: new Date('2026-08-19T16:00:00Z'),
           venueName: 'Albertina',

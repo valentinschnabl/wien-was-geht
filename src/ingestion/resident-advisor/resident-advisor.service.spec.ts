@@ -2,7 +2,11 @@ import { HttpModule, HttpService } from '@nestjs/axios';
 import { Test, TestingModule } from '@nestjs/testing';
 import { of, throwError } from 'rxjs';
 import { AxiosResponse } from 'axios';
-import { ResidentAdvisorService } from './resident-advisor.service';
+import {
+  ResidentAdvisorService,
+  RA_VIENNA_AREA_ID,
+  parseRaLocalTime,
+} from './resident-advisor.service';
 
 describe('ResidentAdvisorService', () => {
   let service: ResidentAdvisorService;
@@ -110,6 +114,32 @@ describe('ResidentAdvisorService', () => {
       expect(ev2.imageUrl).toBeNull();
     });
 
+    it('should query the Vienna area for today and tomorrow with the current filter format', async () => {
+      const postSpy = jest
+        .spyOn(httpService, 'post')
+        .mockReturnValue(of({ data: { data: { eventListings: { data: [] } } } } as AxiosResponse));
+
+      await service.fetchEvents();
+
+      const body = postSpy.mock.calls[0][1] as { variables: any };
+      expect(RA_VIENNA_AREA_ID).toBe(450);
+      expect(body.variables.filters.areas).toEqual({ eq: 450 });
+      expect(body.variables.filters.listingDate.gte).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(body.variables.filters.listingDate.lte).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(body.variables.indices).toBeUndefined();
+    });
+
+    it('should return no events when RA answers with GraphQL validation errors', async () => {
+      jest.spyOn(httpService, 'post').mockReturnValue(
+        of({
+          data: { errors: [{ message: 'Unknown argument "indices" on field "Query.eventListings".' }] },
+        } as AxiosResponse),
+      );
+
+      const events = await service.fetchEvents();
+      expect(events).toEqual([]);
+    });
+
     it('should gracefully handle GraphQL errors without throwing', async () => {
       jest
         .spyOn(httpService, 'post')
@@ -117,6 +147,19 @@ describe('ResidentAdvisorService', () => {
 
       const events = await service.fetchEvents();
       expect(events).toEqual([]);
+    });
+  });
+
+  describe('parseRaLocalTime', () => {
+    it('treats offset-less RA times as Vienna local time', () => {
+      // 23:00 in Vienna in winter (CET, UTC+1) is 22:00 UTC
+      expect(parseRaLocalTime('2026-12-18T23:00:00.000').toISOString()).toBe('2026-12-18T22:00:00.000Z');
+      // Summer time (CEST, UTC+2)
+      expect(parseRaLocalTime('2026-07-10T23:00:00.000').toISOString()).toBe('2026-07-10T21:00:00.000Z');
+    });
+
+    it('keeps timestamps that already carry an offset', () => {
+      expect(parseRaLocalTime('2026-12-18T23:00:00.000Z').toISOString()).toBe('2026-12-18T23:00:00.000Z');
     });
   });
 });
