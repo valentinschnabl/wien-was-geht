@@ -3,10 +3,10 @@ import sitemap from "./sitemap";
 import { CATEGORIES_CONFIG, LOCATIONS_CONFIG } from "@/lib/events";
 
 describe("sitemap.ts — XML Sitemap Generation", () => {
-  it("should generate all 22 required canonical URLs in English", () => {
+  it("should list root, English root, /tomorrow, categories and venues", () => {
     const entries = sitemap();
     const expectedCount =
-      4 + Object.keys(CATEGORIES_CONFIG).length + Object.keys(LOCATIONS_CONFIG).length; // 4 root/time + 7 categories + 11 venues = 22
+      3 + Object.keys(CATEGORIES_CONFIG).length + Object.keys(LOCATIONS_CONFIG).length; // root, /?lang=en, /tomorrow
 
     expect(entries).toHaveLength(expectedCount);
   });
@@ -36,7 +36,7 @@ describe("sitemap.ts — XML Sitemap Generation", () => {
     expect(enRoot?.priority).toBe(0.8);
   });
 
-  it("should include time hubs '/tomorrow' and '/weekend'", () => {
+  it("should include '/tomorrow' but not the noindex '/weekend' page", () => {
     const entries = sitemap();
     const tomorrow = entries.find((e) => e.url === "https://www.wienwasgeht.at/tomorrow");
     const weekend = entries.find((e) => e.url === "https://www.wienwasgeht.at/weekend");
@@ -45,9 +45,7 @@ describe("sitemap.ts — XML Sitemap Generation", () => {
     expect(tomorrow?.changeFrequency).toBe("daily");
     expect(tomorrow?.priority).toBe(0.9);
 
-    expect(weekend).toBeDefined();
-    expect(weekend?.changeFrequency).toBe("daily");
-    expect(weekend?.priority).toBe(0.9);
+    expect(weekend).toBeUndefined();
   });
 
   it("should include all 7 English category hub URLs with 0.9 priority", () => {
@@ -62,7 +60,7 @@ describe("sitemap.ts — XML Sitemap Generation", () => {
     }
   });
 
-  it("should include all 11 English venue hub URLs with 0.8 priority", () => {
+  it("should include all venue hub URLs with 0.8 priority", () => {
     const entries = sitemap();
     for (const slug of Object.keys(LOCATIONS_CONFIG)) {
       const match = entries.find(

@@ -10,7 +10,7 @@ import ThemeToggle from "./ThemeToggle";
 import type { EventRecord, UserLocation } from "./MapView";
 import { calculateDistanceKm } from "@/lib/distance";
 import { buildOverloadedUrl, parseUrlFilters } from "@/lib/routing";
-import { getVenueSlug } from "@/lib/events";
+import { getVenueSlug, toEventRecord } from "@/lib/events";
 import { getPageCopy } from "@/lib/page-copy";
 
 type QuickFilter = "all" | "live" | "tomorrow";
@@ -466,13 +466,20 @@ export default function EventMap({
   };
 
   // Fetch events from NestJS API (Loads active events for today and tomorrow)
+  // Events come pre-rendered from the server (cached, refreshed every 5 minutes).
+  // Only call the API from the browser when the server had none, or when a tab
+  // comes back into view after a long pause. This avoids downloading every
+  // event a second time on each visit.
+  const lastLoadedAtRef = useRef<number>(0);
+
   useEffect(() => {
     const rawApiBase = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3000";
     const apiBase = rawApiBase.replace(/\/+$/, "");
+    const REFRESH_AFTER_MS = 10 * 60 * 1000;
 
-    const loadEvents = async () => {
+    const loadEvents = async (showSpinner: boolean) => {
       try {
-        if (events.length === 0) {
+        if (showSpinner) {
           setLoading(true);
         }
         const response = await fetch(`${apiBase}/api/v1/events?limit=1000`);
@@ -481,9 +488,11 @@ export default function EventMap({
         }
 
         const payload = await response.json();
-        setEvents(payload.data ?? []);
+        setEvents(((payload.data ?? []) as Record<string, unknown>[]).map(toEventRecord));
+        setError(null);
+        lastLoadedAtRef.current = Date.now();
       } catch (err) {
-        if (events.length === 0) {
+        if (showSpinner) {
           setError(err instanceof Error ? err.message : "Unknown error");
         }
       } finally {
@@ -491,7 +500,22 @@ export default function EventMap({
       }
     };
 
-    void loadEvents();
+    if (initialEvents.length === 0) {
+      void loadEvents(true);
+    } else {
+      lastLoadedAtRef.current = Date.now();
+    }
+
+    const handleVisibility = () => {
+      if (
+        document.visibilityState === "visible" &&
+        Date.now() - lastLoadedAtRef.current > REFRESH_AFTER_MS
+      ) {
+        void loadEvents(false);
+      }
+    };
+    document.addEventListener("visibilitychange", handleVisibility);
+    return () => document.removeEventListener("visibilitychange", handleVisibility);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

@@ -10,9 +10,13 @@ import {
 import { normalizeCategory } from "@/lib/i18n";
 import { serializeJsonLd } from "@/lib/json-ld";
 
+// Cache the rendered page and refresh it every 5 minutes (ISR). Filters in the
+// query string (?when=, ?free=, ?category=, ?lang=, ?event=) are applied in the
+// browser by EventMap, so the server never needs to read them.
+export const revalidate = 300;
+
 type Props = {
   params: Promise<{ slug: string }>;
-  searchParams?: Promise<{ when?: string; free?: string; lang?: string; event?: string }>;
 };
 
 export async function generateStaticParams() {
@@ -57,7 +61,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function CategoryPage({ params, searchParams }: Props) {
+export default async function CategoryPage({ params }: Props) {
   const { slug } = await params;
   const config = CATEGORIES_CONFIG[slug];
 
@@ -65,10 +69,7 @@ export default async function CategoryPage({ params, searchParams }: Props) {
     notFound();
   }
 
-  const resolvedSearchParams = searchParams ? await searchParams : {};
-  const isTomorrow = resolvedSearchParams.when === "tomorrow";
-  const isLive = resolvedSearchParams.when === "live";
-  const isFree = resolvedSearchParams.free === "true" || config.onlyFree;
+  const isFree = config.onlyFree === true;
 
   const initialEvents = await getInitialEvents();
 
@@ -104,7 +105,6 @@ export default async function CategoryPage({ params, searchParams }: Props) {
         initialEvents={initialEvents}
         initialCategory={config.categoryKey}
         initialOnlyFree={isFree}
-        initialQuickFilter={isTomorrow ? "tomorrow" : isLive ? "live" : undefined}
       />
     </main>
   );

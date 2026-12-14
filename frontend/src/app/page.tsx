@@ -3,22 +3,15 @@ import {
   getInitialEvents,
   generateEventJsonLd,
   siteUrl,
-  SLUG_TO_CATEGORY,
 } from "@/lib/events";
 import { serializeJsonLd } from "@/lib/json-ld";
 
-type Props = {
-  searchParams?: Promise<{ when?: string; free?: string; category?: string; lang?: string; event?: string }>;
-};
+// Cache the rendered page and refresh it every 5 minutes (ISR). Filters in the
+// query string (?when=, ?free=, ?category=, ?lang=, ?event=) are applied in the
+// browser by EventMap, so the server never needs to read them.
+export const revalidate = 300;
 
-export default async function Home({ searchParams }: Props) {
-  const resolvedSearchParams = searchParams ? await searchParams : {};
-  const isTomorrow = resolvedSearchParams.when === "tomorrow";
-  const isLive = resolvedSearchParams.when === "live";
-  const isFree = resolvedSearchParams.free === "true";
-  const categorySlug = resolvedSearchParams.category;
-  const initialCategory = categorySlug ? SLUG_TO_CATEGORY[categorySlug] : undefined;
-
+export default async function Home() {
   const initialEvents = await getInitialEvents();
   const eventJsonLd = generateEventJsonLd(initialEvents, siteUrl);
 
@@ -31,12 +24,7 @@ export default async function Home({ searchParams }: Props) {
         />
       )}
 
-      <EventMap
-        initialEvents={initialEvents}
-        initialCategory={initialCategory}
-        initialOnlyFree={isFree}
-        initialQuickFilter={isTomorrow ? "tomorrow" : isLive ? "live" : undefined}
-      />
+      <EventMap initialEvents={initialEvents} />
     </main>
   );
 }

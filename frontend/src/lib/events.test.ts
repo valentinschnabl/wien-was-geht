@@ -234,19 +234,44 @@ describe("events.ts — Category and Venue Hubs & Structured Data", () => {
       global.fetch = originalFetch;
     });
 
-    it("should return empty array if fetch fails or throws", async () => {
-      global.fetch = vi.fn().mockRejectedValue(new Error("Network Error"));
-      const events = await getInitialEvents();
-      expect(events).toEqual([]);
+    afterEach(() => {
+      delete process.env.NEXT_PHASE;
     });
 
-    it("should return empty array if API responds with non-ok status", async () => {
+    it("should rethrow API failures at runtime so the last good cached page stays live", async () => {
+      global.fetch = vi.fn().mockRejectedValue(new Error("Network Error"));
+      await expect(getInitialEvents()).rejects.toThrow("Network Error");
+
+      global.fetch = vi.fn().mockResolvedValue({ ok: false, status: 500 });
+      await expect(getInitialEvents()).rejects.toThrow("500");
+    });
+
+    it("should return an empty list during the build so deploys never fail on the API", async () => {
+      process.env.NEXT_PHASE = "phase-production-build";
+      global.fetch = vi.fn().mockRejectedValue(new Error("Network Error"));
+      await expect(getInitialEvents()).resolves.toEqual([]);
+    });
+
+    it("should only pass on the fields the website uses", async () => {
       global.fetch = vi.fn().mockResolvedValue({
-        ok: false,
-        status: 500,
+        ok: true,
+        json: async () => ({
+          data: [
+            {
+              id: "1",
+              title: "Sample Event",
+              provider: "EVENTS_AT",
+              externalId: "eventsat-1",
+              createdAt: "2026-12-14T04:00:00.000Z",
+              updatedAt: "2026-12-14T04:00:00.000Z",
+            },
+          ],
+        }),
       });
-      const events = await getInitialEvents();
-      expect(events).toEqual([]);
+      const [event] = await getInitialEvents();
+      expect(event).toEqual({ id: "1", title: "Sample Event" });
+      expect(Object.keys(event)).not.toContain("provider");
+      expect(Object.keys(event)).not.toContain("updatedAt");
     });
 
     it("should return data array when API succeeds", async () => {

@@ -93,6 +93,8 @@ describe("Hub Pages — Static Generation & Metadata", () => {
         "https://www.wienwasgeht.at/weekend"
       );
       expect(weekendMetadata.openGraph?.images).toBeDefined();
+      // Duplicates the homepage most of the week, so it stays out of search
+      expect(weekendMetadata.robots).toEqual({ index: false, follow: true });
     });
   });
 });

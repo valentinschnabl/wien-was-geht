@@ -6,14 +6,17 @@ import {
   getInitialEvents,
   generateEventJsonLd,
   siteUrl,
-  SLUG_TO_CATEGORY,
   venueMatchesHub,
 } from "@/lib/events";
 import { serializeJsonLd } from "@/lib/json-ld";
 
+// Cache the rendered page and refresh it every 5 minutes (ISR). Filters in the
+// query string (?when=, ?free=, ?category=, ?lang=, ?event=) are applied in the
+// browser by EventMap, so the server never needs to read them.
+export const revalidate = 300;
+
 type Props = {
   params: Promise<{ slug: string }>;
-  searchParams?: Promise<{ when?: string; free?: string; category?: string; lang?: string; event?: string }>;
 };
 
 export async function generateStaticParams() {
@@ -58,7 +61,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function VenuePage({ params, searchParams }: Props) {
+export default async function VenuePage({ params }: Props) {
   const { slug } = await params;
   const config = LOCATIONS_CONFIG[slug];
 
@@ -66,21 +69,10 @@ export default async function VenuePage({ params, searchParams }: Props) {
     notFound();
   }
 
-  const resolvedSearchParams = searchParams ? await searchParams : {};
-  const isTomorrow = resolvedSearchParams.when === "tomorrow";
-  const isLive = resolvedSearchParams.when === "live";
-  const isFree = resolvedSearchParams.free === "true";
-  const categorySlug = resolvedSearchParams.category;
-  const initialCategory = categorySlug ? SLUG_TO_CATEGORY[categorySlug] : undefined;
-
   const initialEvents = await getInitialEvents();
 
   // Filter events for this venue for structured data
-  const venueEvents = initialEvents.filter((ev) => {
-    if (!venueMatchesHub(ev.venueName, config)) return false;
-    if (isFree && ev.isFree !== true) return false;
-    return true;
-  });
+  const venueEvents = initialEvents.filter((ev) => venueMatchesHub(ev.venueName, config));
 
   const heading = `Events & Schedule at ${config.name} Vienna`;
   const eventJsonLd = generateEventJsonLd(
@@ -103,9 +95,6 @@ export default async function VenuePage({ params, searchParams }: Props) {
       <EventMap
         initialEvents={initialEvents}
         initialSearchQuery={config.searchTerm}
-        initialCategory={initialCategory}
-        initialOnlyFree={isFree}
-        initialQuickFilter={isTomorrow ? "tomorrow" : isLive ? "live" : undefined}
       />
     </main>
   );

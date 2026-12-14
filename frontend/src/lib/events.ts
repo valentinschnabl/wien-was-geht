@@ -3,7 +3,31 @@ import type { EventRecord } from "@/components/MapView";
 export const siteUrl =
   process.env.NEXT_PUBLIC_SITE_URL || "https://www.wienwasgeht.at";
 
+/**
+ * Keeps only the fields the website uses. The API also returns provider,
+ * externalId, createdAt and updatedAt, which would otherwise be shipped to
+ * every visitor twice (rendered HTML + React payload).
+ */
+export function toEventRecord(raw: Record<string, unknown>): EventRecord {
+  const pick = <T,>(key: string) => raw[key] as T;
+  return {
+    id: pick<string>("id"),
+    title: pick<string>("title"),
+    venueName: pick<string | null>("venueName"),
+    description: pick<string | null>("description"),
+    latitude: pick<number | null>("latitude"),
+    longitude: pick<number | null>("longitude"),
+    startTime: pick<string | null>("startTime"),
+    endTime: pick<string | null>("endTime"),
+    url: pick<string | null>("url"),
+    imageUrl: pick<string | null>("imageUrl"),
+    category: pick<string | null>("category"),
+    isFree: pick<boolean | null>("isFree"),
+  };
+}
+
 export async function getInitialEvents(): Promise<EventRecord[]> {
+  const isBuild = process.env.NEXT_PHASE === "phase-production-build";
   try {
     const rawApiBase =
       process.env.INTERNAL_API_URL ||
@@ -16,13 +40,17 @@ export async function getInitialEvents(): Promise<EventRecord[]> {
     });
 
     if (!res.ok) {
-      return [];
+      throw new Error(`Events API responded with ${res.status}`);
     }
 
     const json = await res.json();
-    return json.data ?? [];
-  } catch {
-    return [];
+    return ((json.data ?? []) as Record<string, unknown>[]).map(toEventRecord);
+  } catch (err) {
+    // During the build, render an empty shell (the browser loads events itself)
+    // so a sleeping API cannot break deploys. During a cache refresh, rethrow:
+    // Next.js then keeps serving the last good page instead of caching an empty one.
+    if (isBuild) return [];
+    throw err;
   }
 }
 
@@ -296,5 +324,48 @@ export const LOCATIONS_CONFIG: Record<string, LocationHubConfig> = {
     title: "Events at Grelle Forelle — Techno & Underground at the Canal",
     description:
       "Top techno lineups and underground electronic music at Grelle Forelle at Spittelauer Lände on the live map.",
+  },
+  // Venues with official programme feeds (see backend venue-feeds connector)
+  "reigen": {
+    name: "Reigen",
+    searchTerm: "Reigen",
+    title: "Reigen Wien — Programm, Konzerte & Clubbing heute",
+    description:
+      "Live-Konzerte, Weltmusik, Latin und Club-Nächte im Reigen in der Hadikgasse (14. Bezirk): das aktuelle Programm für heute und morgen auf der Wien-Karte.",
+  },
+  "loop": {
+    name: "Loop",
+    searchTerm: "Loop",
+    title: "Loop Bar Wien — Jazz-Sessions & Live-Musik am Gürtel",
+    description:
+      "Jazz-Sessions, Jams und Live-Musik in der Loop Bar in den U6-Bögen am Lerchenfelder Gürtel: was heute und morgen auf dem Programm steht.",
+  },
+  "mak": {
+    name: "MAK – Museum für angewandte Kunst",
+    searchTerm: "MAK – Museum",
+    title: "MAK Wien — Veranstaltungen, Führungen & Eröffnungen",
+    description:
+      "Führungen, Ausstellungseröffnungen, Vorträge und Workshops im MAK – Museum für angewandte Kunst am Stubenring: die Termine für heute und morgen.",
+  },
+  "kabarett-niedermair": {
+    name: "Kabarett Niedermair",
+    searchTerm: "Niedermair",
+    title: "Kabarett Niedermair — Spielplan heute & morgen",
+    description:
+      "Kabarett und Comedy im Kabarett Niedermair in der Josefstadt: welche Programme heute und morgen gespielt werden, mit Uhrzeit und Lage auf der Karte.",
+  },
+  "filmmuseum": {
+    name: "Österreichisches Filmmuseum",
+    searchTerm: "Filmmuseum",
+    title: "Filmmuseum Wien — Kinoprogramm heute & morgen",
+    description:
+      "Das aktuelle Kinoprogramm des Österreichischen Filmmuseums in der Albertina: Filmklassiker, Retrospektiven und Reihen für heute und morgen.",
+  },
+  "sargfabrik": {
+    name: "Sargfabrik",
+    searchTerm: "Sargfabrik",
+    title: "Sargfabrik Wien — Konzerte & Kulturprogramm",
+    description:
+      "Konzerte, Kindervorstellungen und Kultur in der Sargfabrik in Penzing: das Programm für heute und morgen auf der Wien-Karte.",
   },
 };

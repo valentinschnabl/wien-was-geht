@@ -49,12 +49,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "daily",
       priority: 0.9,
     },
-    {
-      url: `${baseUrl}/weekend`,
-      lastModified: new Date(),
-      changeFrequency: "daily",
-      priority: 0.9,
-    },
+    // /weekend is noindex (duplicates the homepage with a 48h data window)
     ...categoryEntries,
     ...venueEntries,
   ];

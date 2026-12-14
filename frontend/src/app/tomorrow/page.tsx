@@ -4,13 +4,13 @@ import {
   getInitialEvents,
   generateEventJsonLd,
   siteUrl,
-  SLUG_TO_CATEGORY,
 } from "@/lib/events";
 import { serializeJsonLd } from "@/lib/json-ld";
 
-type Props = {
-  searchParams?: Promise<{ free?: string; category?: string; lang?: string; event?: string }>;
-};
+// Cache the rendered page and refresh it every 5 minutes (ISR). Filters in the
+// query string (?when=, ?free=, ?category=, ?lang=, ?event=) are applied in the
+// browser by EventMap, so the server never needs to read them.
+export const revalidate = 300;
 
 export const metadata: Metadata = {
   title: "Events Tomorrow in Vienna — Concerts, Parties & Culture",
@@ -45,12 +45,7 @@ export const metadata: Metadata = {
   },
 };
 
-export default async function TomorrowPage({ searchParams }: Props) {
-  const resolvedSearchParams = searchParams ? await searchParams : {};
-  const isFree = resolvedSearchParams.free === "true";
-  const categorySlug = resolvedSearchParams.category;
-  const category = categorySlug ? SLUG_TO_CATEGORY[categorySlug] : undefined;
-
+export default async function TomorrowPage() {
   const initialEvents = await getInitialEvents();
 
   const tomorrow = new Date();
@@ -63,7 +58,6 @@ export default async function TomorrowPage({ searchParams }: Props) {
     const start = new Date(ev.startTime);
     const end = ev.endTime ? new Date(ev.endTime) : start;
     if (!(start <= tomorrowEnd && end >= tomorrowStart)) return false;
-    if (isFree && ev.isFree !== true) return false;
     return true;
   });
 
@@ -88,8 +82,6 @@ export default async function TomorrowPage({ searchParams }: Props) {
       <EventMap
         initialEvents={initialEvents}
         initialQuickFilter="tomorrow"
-        initialOnlyFree={isFree}
-        initialCategory={category}
       />
     </main>
   );

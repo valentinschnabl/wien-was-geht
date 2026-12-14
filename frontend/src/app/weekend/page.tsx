@@ -4,13 +4,13 @@ import {
   getInitialEvents,
   generateEventJsonLd,
   siteUrl,
-  SLUG_TO_CATEGORY,
 } from "@/lib/events";
 import { serializeJsonLd } from "@/lib/json-ld";
 
-type Props = {
-  searchParams?: Promise<{ free?: string; category?: string; lang?: string; event?: string }>;
-};
+// Cache the rendered page and refresh it every 5 minutes (ISR). Filters in the
+// query string (?when=, ?free=, ?category=, ?lang=, ?event=) are applied in the
+// browser by EventMap, so the server never needs to read them.
+export const revalidate = 300;
 
 export const metadata: Metadata = {
   title: "Weekend Events in Vienna — What's on This Weekend?",
@@ -18,6 +18,12 @@ export const metadata: Metadata = {
     "What to do this weekend in Vienna? The best live concerts, club parties, flea markets, and culture highlights on the interactive live Vienna map.",
   alternates: {
     canonical: `${siteUrl}/weekend`,
+  },
+  // With the 48h data window this page cannot show weekend events from Monday to
+  // Wednesday, so it duplicates the homepage. Keep it reachable, but out of search.
+  robots: {
+    index: false,
+    follow: true,
   },
   openGraph: {
     title: "Weekend Events in Vienna — What's on This Weekend? | WienWasGeht",
@@ -45,12 +51,7 @@ export const metadata: Metadata = {
   },
 };
 
-export default async function WeekendPage({ searchParams }: Props) {
-  const resolvedSearchParams = searchParams ? await searchParams : {};
-  const isFree = resolvedSearchParams.free === "true";
-  const categorySlug = resolvedSearchParams.category;
-  const initialCategory = categorySlug ? SLUG_TO_CATEGORY[categorySlug] : undefined;
-
+export default async function WeekendPage() {
   const initialEvents = await getInitialEvents();
 
   const heading = "Events & Highlights This Weekend in Vienna";
@@ -71,11 +72,7 @@ export default async function WeekendPage({ searchParams }: Props) {
       )}
 
       {/* Map view */}
-      <EventMap
-        initialEvents={initialEvents}
-        initialOnlyFree={isFree}
-        initialCategory={initialCategory}
-      />
+      <EventMap initialEvents={initialEvents} />
     </main>
   );
 }
