@@ -160,7 +160,7 @@ export function getPageCopy({
       ? "Events heute in Wien: Konzerte, Partys & Kultur"
       : "Events in Vienna today: concerts, parties & culture",
     intro: de
-      ? "Alles, was heute in Wien los ist, gesammelt aus 16 Quellen und laufend aktualisiert. Filtere nach Kategorie, freiem Eintritt oder dem, was gerade läuft."
-      : "Everything happening in Vienna today, collected from 16 sources and updated continuously. Filter by category, free entry or what's on right now.",
+      ? "Alles, was heute in Wien los ist, gesammelt aus 17 Quellen und laufend aktualisiert. Filtere nach Kategorie, freiem Eintritt oder dem, was gerade läuft."
+      : "Everything happening in Vienna today, collected from 17 sources and updated continuously. Filter by category, free entry or what's on right now.",
   };
 }

@@ -25,14 +25,17 @@ describe("i18n Localization Dictionaries", () => {
     expect(translations.de.imprintText).toContain("valentin-schnabl.at");
     expect(translations.de.imprintText).toContain("Stadt Wien Open Government Data");
     expect(translations.de.imprintText).toContain("simplyycoding@gmail.com");
-    expect(translations.de.imprintText).toContain("Rausgegangen Wien");
+    // Rausgegangen was dropped as a source (bot protection); venue feeds were added
+    expect(translations.de.imprintText).not.toContain("Rausgegangen");
+    expect(translations.de.imprintText).toContain("Kabarett Niedermair");
     expect(translations.de.imprintText).toContain("WARDA Wien");
 
     expect(translations.en.imprintText).toContain("Valentin Schnabl");
     expect(translations.en.imprintText).toContain("40023236");
     expect(translations.en.imprintText).toContain("valentin-schnabl.at");
     expect(translations.en.imprintText).toContain("simplyycoding@gmail.com");
-    expect(translations.en.imprintText).toContain("Rausgegangen Vienna");
+    expect(translations.en.imprintText).not.toContain("Rausgegangen");
+    expect(translations.en.imprintText).toContain("Austrian Film Museum");
     expect(translations.en.imprintText).toContain("WARDA Vienna");
   });
 

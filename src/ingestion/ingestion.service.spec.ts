@@ -17,6 +17,7 @@ import { RausgegangenService } from './rausgegangen/rausgegangen.service';
 import { WardaService } from './warda/warda.service';
 import { BewegtImParkService } from './bewegt-im-park/bewegt-im-park.service';
 import { WienLaeuftService } from './wienlaeuft/wienlaeuft.service';
+import { VenueFeedsService } from './venue-feeds/venue-feeds.service';
 import { AiCategorizerService } from './ai-categorizer/ai-categorizer.service';
 import { EventPersistenceService } from './event-persistence.service';
 
@@ -47,6 +48,10 @@ describe('IngestionService', () => {
   };
 
   const mockWienLaeuftService = {
+    fetchEvents: jest.fn().mockResolvedValue([]),
+  };
+
+  const mockVenueFeedsService = {
     fetchEvents: jest.fn().mockResolvedValue([]),
   };
 
@@ -260,6 +265,7 @@ describe('IngestionService', () => {
         { provide: WardaService, useValue: mockWardaService },
         { provide: BewegtImParkService, useValue: mockBewegtImParkService },
         { provide: WienLaeuftService, useValue: mockWienLaeuftService },
+        { provide: VenueFeedsService, useValue: mockVenueFeedsService },
         { provide: AiCategorizerService, useValue: mockAiCategorizerService },
         { provide: EventPersistenceService, useValue: mockPersistenceService },
       ],
@@ -319,6 +325,7 @@ describe('IngestionService', () => {
       expect(wardaService.fetchEvents).toHaveBeenCalled();
       expect(ohSchonHellService.fetchEvents).toHaveBeenCalled();
       expect(eintrittFreiService.fetchEvents).toHaveBeenCalled();
+      expect(mockVenueFeedsService.fetchEvents).toHaveBeenCalled();
       expect(mockKultursommerService.fetchEvents).toHaveBeenCalled();
       expect(aiCategorizerService.categorizeEvents).toHaveBeenCalled();
       expect(persistenceService.saveEvents).toHaveBeenCalled();

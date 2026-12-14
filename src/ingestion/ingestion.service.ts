@@ -17,6 +17,7 @@ import { RausgegangenService } from './rausgegangen/rausgegangen.service';
 import { WardaService } from './warda/warda.service';
 import { BewegtImParkService } from './bewegt-im-park/bewegt-im-park.service';
 import { WienLaeuftService } from './wienlaeuft/wienlaeuft.service';
+import { VenueFeedsService } from './venue-feeds/venue-feeds.service';
 import { AiCategorizerService } from './ai-categorizer/ai-categorizer.service';
 import { EventPersistenceService } from './event-persistence.service';
 import { Prisma } from '@prisma/client';
@@ -52,6 +53,7 @@ export class IngestionService implements OnModuleInit {
     private readonly wardaProvider: WardaService,
     private readonly bewegtImParkProvider: BewegtImParkService,
     private readonly wienLaeuftProvider: WienLaeuftService,
+    private readonly venueFeedsProvider: VenueFeedsService,
     private readonly aiCategorizer: AiCategorizerService,
     private readonly persistence: EventPersistenceService,
   ) {}
@@ -104,6 +106,7 @@ export class IngestionService implements OnModuleInit {
       { name: 'WARDA Wien', fetcher: () => this.wardaProvider.fetchEvents() },
       { name: 'Bewegt im Park', fetcher: () => this.bewegtImParkProvider.fetchEvents() },
       { name: 'Wienläuft', fetcher: () => this.wienLaeuftProvider.fetchEvents() },
+      { name: 'Venue feeds', fetcher: () => this.venueFeedsProvider.fetchEvents() },
     ];
 
     const results = await Promise.allSettled(providers.map(p => p.fetcher()));
@@ -207,6 +210,7 @@ export class IngestionService implements OnModuleInit {
       EVENTBRITE: 50,
       RESIDENT_ADVISOR: 48,
       VIENNA_CLUBS: 46,
+      VENUE_FEEDS: 46, // venues' own official feeds
       EVENTFROG: 45,
       LUMA: 42,
       KULTURSOMMER: 40,

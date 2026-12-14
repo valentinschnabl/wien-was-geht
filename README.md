@@ -10,19 +10,20 @@ Live Platform: [wienwasgeht.at](https://wienwasgeht.at)
 
 Finding out what is happening in Vienna today or tomorrow usually requires checking dozens of fragmented platforms: club listings on Resident Advisor and ohschonhell.at, direct club and open-air concert programs (Arena Wien, Flex, Viper Room, O-Klub, Prater Dome), municipal cultural calendars, outdoor fitness sessions (Bewegt im Park), running races (Wienläuft), underground concert listings, tech & community meetups, theater feeds, editorial guides, and ticketing portals.
 
-**WienWasGeht** solves this by running an automated ingestion engine that pulls from **16 verified data sources** across a rolling 48-hour window, normalizes heterogeneous schemas, classifies categories and resolves physical GPS coordinates using Google Gemini Flash, and serves the results on a fast, responsive map interface with zero client-side tracking.
+**WienWasGeht** solves this by running an automated ingestion engine that pulls from **17 verified data sources** across a rolling 48-hour window, normalizes heterogeneous schemas, classifies categories and resolves physical GPS coordinates using Google Gemini Flash, and serves the results on a fast, responsive map interface with zero client-side tracking.
 
 ---
 
 ## System Architecture
 
 ```
-[ 16 Integrated Data Sources ]
+[ 17 Integrated Data Sources ]
   - City of Vienna Open Government Data (data.wien.gv.at)
   - Bewegt im Park (bewegt-im-park.at - Free outdoor sports & fitness courses across all 23 districts)
   - Wienläuft (wienlaeuft.at - Running races & community running events)
   - WARDA (warda.at - Vienna lifestyle, nightlife & open-air events)
   - Vienna Club & Live Stage Feeds (Arena Wien, Flex, Viper Room, O-Klub, Prater Dome, Babenberger Passage, VIE i PEE, USUS am Wasser, Schikaneder, Flucc, DonauTechno, Celeste, B72, Rhiz, WUK, Gasometer Planet.tt, Jazzland, Zwe, Frau Mayer, Cabaret Fledermaus, Café Concerto, Zum Martin Sepp, Museumsquartier, Szene Wien)
+  - Official venue programme feeds (Reigen, Loop, MAK, Kabarett Niedermair, Austrian Film Museum, Sargfabrik — events APIs, Schema.org JSON-LD and iCal exports)
   - Luma Vienna (lu.ma/vienna - Tech meetups, runs, talks)
   - Resident Advisor (ra.co - Electronic & club nights)
   - ohschonhell.at (Vienna electronic & club culture)
@@ -68,7 +69,7 @@ Finding out what is happening in Vienna today or tomorrow usually requires check
 ## Key Engineering Highlights
 
 ### 1. Multi-Source Ingestion & Modular Adapters
-- Pulls from REST APIs, GraphQL endpoints, Schema.org JSON-LD, and structured HTML parsers across **16 verified providers**.
+- Pulls from REST APIs, GraphQL endpoints, Schema.org JSON-LD, and structured HTML parsers across **17 verified providers**.
 - Composite unique constraints (`externalId` + `provider`) prevent duplicate entries across repeated cron runs.
 - Daily automated retention cron at 04:00 UTC prunes expired events while preserving active ongoing multi-day exhibitions and festivals within the 48-hour active window.
 
