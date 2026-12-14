@@ -1,5 +1,8 @@
 import { Controller, Get } from '@nestjs/common';
+import { SkipThrottle } from '@nestjs/throttler';
 
+// Uptime monitors poll /health; keep them out of the rate limit
+@SkipThrottle()
 @Controller()
 export class AppController {
   @Get('health')

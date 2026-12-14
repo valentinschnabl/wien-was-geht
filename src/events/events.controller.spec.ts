@@ -1,3 +1,4 @@
+import { NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { EventsController } from './events.controller';
 import { EventsService } from './events.service';
@@ -106,6 +107,31 @@ describe('EventsController', () => {
 
       expect(service.findOne).toHaveBeenCalledWith(id);
       expect(res).toEqual(mockEventsResponse.data[0]);
+    });
+
+    it('should return 404 for an unknown id', async () => {
+      (service.findOne as jest.Mock).mockResolvedValueOnce(null);
+      await expect(controller.findOne('does-not-exist')).rejects.toThrow(
+        NotFoundException,
+      );
+    });
+  });
+
+  describe('input hardening', () => {
+    it('should ignore fractional and huge numbers instead of passing them to the database', async () => {
+      await controller.findAll('1.5', '1e30');
+      expect(service.findAll).toHaveBeenLastCalledWith(
+        500,
+        0,
+        expect.any(Object),
+      );
+
+      await controller.findAll('10', '250000');
+      expect(service.findAll).toHaveBeenLastCalledWith(
+        10,
+        100000,
+        expect.any(Object),
+      );
     });
   });
 });

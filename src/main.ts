@@ -1,6 +1,8 @@
 import * as dns from 'dns';
 import { NestFactory } from '@nestjs/core';
+import { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule } from './app.module';
+import { VERCEL_PREVIEW_ORIGIN } from './common/cors';
 
 // Force IPv4 first to eliminate IPv6 ENETUNREACH timeouts on Render Linux containers
 if (dns.setDefaultResultOrder) {
@@ -8,7 +10,10 @@ if (dns.setDefaultResultOrder) {
 }
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+
+  // Don't advertise the framework
+  app.disable('x-powered-by');
 
   const defaultOrigins = [
     'https://wienwasgeht.at',
@@ -30,15 +35,17 @@ async function bootstrap() {
       // Allow requests with no origin (like mobile apps, curl, or server-to-server)
       if (!origin) return callback(null, true);
 
-      // Check exact match or Vercel preview branch match
+      // Exact match, or a preview deployment of this project only. The old
+      // /\.vercel\.app$/ check accepted every Vercel-hosted site.
       if (
         allowedOrigins.includes(origin) ||
-        /\.vercel\.app$/.test(origin)
+        VERCEL_PREVIEW_ORIGIN.test(origin)
       ) {
         return callback(null, true);
       }
 
-      return callback(new Error(`CORS error: Origin ${origin} not allowed`));
+      // Answer without CORS headers (the browser blocks it) instead of an HTTP 500
+      return callback(null, false);
     },
     credentials: false,
     methods: ['GET', 'POST', 'OPTIONS'],

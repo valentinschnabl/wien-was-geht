@@ -1,4 +1,10 @@
-import { Controller, Get, Param, Query } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  NotFoundException,
+  Param,
+  Query,
+} from '@nestjs/common';
 import { EventsService } from './events.service';
 
 @Controller('api/v1/events')
@@ -16,7 +22,7 @@ export class EventsController {
     @Query('free') free?: string,
   ) {
     const parsedLimit = this.parsePositiveInt(limit, 500, 2000);
-    const parsedOffset = this.parseNonNegativeInt(offset, 0);
+    const parsedOffset = this.parseNonNegativeInt(offset, 0, 100_000);
     const isToday = today === 'true' || today === '1';
     const isFree = free === 'true' || free === '1';
 
@@ -31,7 +37,11 @@ export class EventsController {
 
   @Get(':id')
   async findOne(@Param('id') id: string) {
-    return this.eventsService.findOne(id);
+    const event = await this.eventsService.findOne(id);
+    if (!event) {
+      throw new NotFoundException('Event not found');
+    }
+    return event;
   }
 
   private parsePositiveInt(
@@ -41,20 +51,25 @@ export class EventsController {
   ) {
     const parsed = Number(input ?? fallback);
 
-    if (!Number.isFinite(parsed) || parsed < 1) {
+    // Whole numbers only: "1.5" or "1e30" would otherwise reach the database query
+    if (!Number.isSafeInteger(parsed) || parsed < 1) {
       return fallback;
     }
 
     return Math.min(parsed, max);
   }
 
-  private parseNonNegativeInt(input: string | undefined, fallback: number) {
+  private parseNonNegativeInt(
+    input: string | undefined,
+    fallback: number,
+    max: number,
+  ) {
     const parsed = Number(input ?? fallback);
 
-    if (!Number.isFinite(parsed) || parsed < 0) {
+    if (!Number.isSafeInteger(parsed) || parsed < 0) {
       return fallback;
     }
 
-    return parsed;
+    return Math.min(parsed, max);
   }
 }
