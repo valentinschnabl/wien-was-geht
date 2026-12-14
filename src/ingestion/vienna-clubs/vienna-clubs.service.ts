@@ -53,15 +53,14 @@ export class ViennaClubsService implements IEventProvider {
       { name: 'Frau Mayer', url: 'https://www.fraumayer.at', category: 'Music', customParser: (html, start, end) => parseJazzClubEvents(html, 'Frau Mayer', start, end) },
 
       // 3. Gürtel, Bars & Schrammeln (Stufe 2)
+      // Removed 2026-12: Tanzcafé Jenseits (no programme online) and Cafe Carina (old domain gone, new site has no event data)
       { name: 'Cabaret Fledermaus', url: 'https://www.fledermaus.at', category: 'Nightlife', customParser: (html, start, end) => parseGuertelAndBarEvents(html, 'Fledermaus', start, end) },
-      { name: 'Tanzcafé Jenseits', url: 'https://tanzcafe-jenseits.com', category: 'Nightlife', customParser: (html, start, end) => parseGuertelAndBarEvents(html, 'Jenseits', start, end) },
-      { name: 'Cafe Carina', url: 'https://cafecarina.at', category: 'Music', customParser: (html, start, end) => parseGuertelAndBarEvents(html, 'Carina', start, end) },
       { name: 'Café Concerto', url: 'https://cafeconcerto.at', category: 'Music', customParser: (html, start, end) => parseGuertelAndBarEvents(html, 'Concerto', start, end) },
       { name: 'Heuriger Zum Martin Sepp', url: 'https://martinsepp.at', category: 'Music', customParser: (html, start, end) => parseGuertelAndBarEvents(html, 'Martin Sepp', start, end) },
 
       // 4. Open-Air, Sommerkultur & Bühnen (Stufe 3)
+      // Removed 2026-12: Afrika Tage Wien (wien.afrika-tage.de no longer resolves)
       { name: 'Museumsquartier', url: 'https://www.mqw.at', category: 'Music', customParser: (html, start, end) => parseOpenAirAndStageEvents(html, 'MQ', start, end) },
-      { name: 'Afrika Tage Wien', url: 'https://wien.afrika-tage.de', category: 'Music', customParser: (html, start, end) => parseOpenAirAndStageEvents(html, 'AfrikaTage', start, end) },
       { name: 'Szene Wien', url: 'https://szenewien.com', category: 'Music', customParser: (html, start, end) => parseOpenAirAndStageEvents(html, 'SzeneWien', start, end) },
       { name: 'Arena Wien', url: 'https://arena.wien', category: 'Music', customParser: (html, start, end) => parseOpenAirAndStageEvents(html, 'Arena', start, end) },
 
@@ -101,7 +100,7 @@ export class ViennaClubsService implements IEventProvider {
         }
         results.push(...res.value);
       } else {
-        this.logger.debug(`Skipped/Inactive ${club}: ${res.reason?.message || res.reason}`);
+        this.logger.warn(`Venue feed failed for ${club}: ${res.reason?.message || res.reason}`);
       }
     });
 
@@ -122,7 +121,8 @@ export class ViennaClubsService implements IEventProvider {
               'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
             Accept: 'text/html,application/xhtml+xml,application/xml,application/json;q=0.9,*/*;q=0.8',
           },
-          timeout: 5000,
+          // Some venue sites are slow (Celeste takes ~15s), so allow up to 20s
+          timeout: 20000,
         }),
       );
 
@@ -133,12 +133,7 @@ export class ViennaClubsService implements IEventProvider {
       const html = typeof response.data === 'string' ? response.data : JSON.stringify(response.data);
       return parseGenericClubEvents(html, target.name, target.category, todayStart, tomorrowEnd, target.url);
     } catch (err: any) {
-      // Fallback: If site timeout/503 occurs but customParser is present, try invoking parser with empty html
-      if (target.customParser) {
-        try {
-          return target.customParser('', todayStart, tomorrowEnd);
-        } catch {}
-      }
+      // Surface the failure (site down, DNS, certificate, timeout) instead of silently returning 0 events
       throw new Error(`${target.name} error: ${err.message}`);
     }
   }

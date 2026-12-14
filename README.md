@@ -22,7 +22,7 @@ Finding out what is happening in Vienna today or tomorrow usually requires check
   - Bewegt im Park (bewegt-im-park.at - Free outdoor sports & fitness courses across all 23 districts)
   - Wienläuft (wienlaeuft.at - Running races & community running events)
   - WARDA (warda.at - Vienna lifestyle, nightlife & open-air events)
-  - Vienna Club & Live Stage Feeds (Arena Wien, Flex, Viper Room, O-Klub, Prater Dome, Babenberger Passage, VIE i PEE, USUS am Wasser, Schikaneder, Flucc, DonauTechno, Celeste, B72, Rhiz, WUK, Gasometer Planet.tt, Jazzland, Zwe, Frau Mayer, Cabaret Fledermaus, Tanzcafé Jenseits, Cafe Carina, Café Concerto, Zum Martin Sepp, Museumsquartier, Afrika Tage, Szene Wien)
+  - Vienna Club & Live Stage Feeds (Arena Wien, Flex, Viper Room, O-Klub, Prater Dome, Babenberger Passage, VIE i PEE, USUS am Wasser, Schikaneder, Flucc, DonauTechno, Celeste, B72, Rhiz, WUK, Gasometer Planet.tt, Jazzland, Zwe, Frau Mayer, Cabaret Fledermaus, Café Concerto, Zum Martin Sepp, Museumsquartier, Szene Wien)
   - Luma Vienna (lu.ma/vienna - Tech meetups, runs, talks)
   - Resident Advisor (ra.co - Electronic & club nights)
   - ohschonhell.at (Vienna electronic & club culture)
