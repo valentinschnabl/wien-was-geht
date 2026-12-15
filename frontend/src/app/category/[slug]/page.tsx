@@ -105,7 +105,8 @@ export default async function CategoryPage({ params }: Props) {
       {/* Pre-filtered Interactive Map View */}
       <EventMap
         renderedAt={renderedAt}
-        initialEvents={initialEvents}
+        initialEvents={categoryEvents}
+        partialEvents
         initialCategory={config.categoryKey}
         initialOnlyFree={isFree}
       />

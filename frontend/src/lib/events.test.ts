@@ -92,6 +92,14 @@ describe("events.ts — Category and Venue Hubs & Structured Data", () => {
         // The root layout template appends "| WienWasGeht"
         expect(config.title).not.toContain("WienWasGeht");
         expect(config.description).toBeTruthy();
+        // Evergreen details so venue pages have content even without events
+        expect(config.address).toBeTruthy();
+        expect(config.postalCode).toMatch(/^1\d{2}0$/);
+        expect(config.district).toBeTruthy();
+        expect(config.about.length).toBeGreaterThan(80);
+        if (config.website) {
+          expect(config.website).toMatch(/^https:\/\//);
+        }
       }
     });
   });

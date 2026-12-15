@@ -50,6 +50,21 @@ export interface EventMapProps {
   initialSearchQuery?: string;
   /** Server render time (ISO). The first browser render uses it so the HTML matches exactly. */
   renderedAt?: string;
+  /**
+   * True when the server only sent this page's own events (category, venue,
+   * tomorrow). Keeps each page's HTML small and distinct for search engines; the
+   * full list loads in the browser as soon as a visitor filters beyond the page.
+   */
+  partialEvents?: boolean;
+  /** Evergreen venue details shown on venue pages (address, short description, website) */
+  venueInfo?: {
+    name: string;
+    address: string;
+    postalCode: string;
+    district: string;
+    about: string;
+    website?: string;
+  };
 }
 
 export default function EventMap({
@@ -59,12 +74,57 @@ export default function EventMap({
   initialQuickFilter,
   initialSearchQuery,
   renderedAt,
+  partialEvents = false,
+  venueInfo,
 }: EventMapProps) {
   const [language, setLanguage] = useState<Language>("de");
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [events, setEvents] = useState<EventRecord[]>(initialEvents);
-  const [loading, setLoading] = useState(initialEvents.length === 0);
+  const [loading, setLoading] = useState(initialEvents.length === 0 && !partialEvents);
+  const [hasFullData, setHasFullData] = useState(!partialEvents);
   const [error, setError] = useState<string | null>(null);
+
+  // Events come pre-rendered from the server (cached, refreshed every 5 minutes).
+  // The browser only calls the API when the server had none, when a hub page
+  // needs the full list for a filter change, or when a tab comes back into view
+  // after a long pause. This avoids downloading every event twice per visit.
+  const lastLoadedAtRef = useRef<number>(0);
+  const fullLoadStartedRef = useRef(false);
+
+  const loadAllEvents = async (showSpinner: boolean, reportErrors = showSpinner) => {
+    const rawApiBase = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3000";
+    const apiBase = rawApiBase.replace(/\/+$/, "");
+    try {
+      if (showSpinner) {
+        setLoading(true);
+      }
+      const response = await fetch(`${apiBase}/api/v1/events?limit=1000`);
+      if (!response.ok) {
+        throw new Error(`API returned status ${response.status}`);
+      }
+
+      const payload = await response.json();
+      setEvents(((payload.data ?? []) as Record<string, unknown>[]).map(toEventRecord));
+      setHasFullData(true);
+      setError(null);
+      lastLoadedAtRef.current = Date.now();
+    } catch (err) {
+      fullLoadStartedRef.current = false;
+      if (reportErrors) {
+        setError(err instanceof Error ? err.message : "Unknown error");
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  /** Hub pages start with their own events only; fetch the rest when filters go beyond them. */
+  const ensureFullData = () => {
+    if (hasFullData || fullLoadStartedRef.current) return;
+    fullLoadStartedRef.current = true;
+    void loadAllEvents(false);
+  };
+
 
   // Initialize language from URL query parameter (?lang=en) or default to German
   useEffect(() => {
@@ -270,12 +330,17 @@ export default function EventMap({
   ) => {
     if (!isPlainLeftClick(e)) return;
     e.preventDefault();
+    ensureFullData();
     setSelectedCategory(nextCategory);
     setOnlyFree(nextOnlyFree);
     setQuickFilter(nextQuickFilter);
     setSelectedEvent(null);
     updateBrowserUrl(nextCategory, nextOnlyFree, nextQuickFilter);
   };
+
+  // Counts on hub pages would only cover the page's own events, so show them once
+  // the full list is loaded (e.g. "Musik (0)" on a venue page would be misleading)
+  const chipCount = (n: number) => (hasFullData ? ` (${n})` : "");
 
   const nextTomorrowFilter: QuickFilter = quickFilter === "tomorrow" ? "all" : "tomorrow";
 
@@ -299,6 +364,7 @@ export default function EventMap({
 
     const handlePopState = () => {
       const parsed = parseUrlFilters(window.location.pathname, window.location.search);
+      ensureFullData();
 
       // 1. Language sync
       if (parsed.lang) {
@@ -401,43 +467,15 @@ export default function EventMap({
     setFailedImageIds((prev) => ({ ...prev, [id]: true }));
   };
 
-  // Fetch events from NestJS API (Loads active events for today and tomorrow)
-  // Events come pre-rendered from the server (cached, refreshed every 5 minutes).
-  // Only call the API from the browser when the server had none, or when a tab
-  // comes back into view after a long pause. This avoids downloading every
-  // event a second time on each visit.
-  const lastLoadedAtRef = useRef<number>(0);
-
   useEffect(() => {
-    const rawApiBase = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3000";
-    const apiBase = rawApiBase.replace(/\/+$/, "");
     const REFRESH_AFTER_MS = 10 * 60 * 1000;
 
-    const loadEvents = async (showSpinner: boolean) => {
-      try {
-        if (showSpinner) {
-          setLoading(true);
-        }
-        const response = await fetch(`${apiBase}/api/v1/events?limit=1000`);
-        if (!response.ok) {
-          throw new Error(`API returned status ${response.status}`);
-        }
-
-        const payload = await response.json();
-        setEvents(((payload.data ?? []) as Record<string, unknown>[]).map(toEventRecord));
-        setError(null);
-        lastLoadedAtRef.current = Date.now();
-      } catch (err) {
-        if (showSpinner) {
-          setError(err instanceof Error ? err.message : "Unknown error");
-        }
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    if (initialEvents.length === 0) {
-      void loadEvents(true);
+    if (initialEvents.length === 0 && !partialEvents) {
+      // The spinner is already on (initial state); just load and report errors.
+      // All state updates in loadAllEvents happen after an await, not synchronously.
+      fullLoadStartedRef.current = true;
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      void loadAllEvents(false, true);
     } else {
       lastLoadedAtRef.current = Date.now();
     }
@@ -447,7 +485,10 @@ export default function EventMap({
         document.visibilityState === "visible" &&
         Date.now() - lastLoadedAtRef.current > REFRESH_AFTER_MS
       ) {
-        void loadEvents(false);
+        // Refresh with the full list only if the page already uses it
+        if (fullLoadStartedRef.current || !partialEvents) {
+          void loadAllEvents(false);
+        }
       }
     };
     document.addEventListener("visibilitychange", handleVisibility);
@@ -720,7 +761,7 @@ export default function EventMap({
             onClick={(e) => handleFilterLinkClick(e, selectedCategory, onlyFree, "all")}
           >
             <i className="fa-solid fa-calendar-day"></i>
-            <span>{t.filterToday} ({stats.todayTotal})</span>
+            <span>{t.filterToday}{chipCount(stats.todayTotal)}</span>
           </a>
 
           <button
@@ -728,13 +769,14 @@ export default function EventMap({
             className={`cat-chip cat-chip-live ${quickFilter === "live" ? "active" : ""}`}
             onClick={() => {
               const next = quickFilter === "live" ? "all" : "live";
+              ensureFullData();
               setQuickFilter(next);
               setSelectedEvent(null);
               updateBrowserUrl(selectedCategory, onlyFree, next);
             }}
           >
             <i className="fa-solid fa-bolt"></i>
-            <span>{t.statusLive} ({stats.liveTotal})</span>
+            <span>{t.statusLive}{chipCount(stats.liveTotal)}</span>
           </button>
 
           <a
@@ -743,7 +785,7 @@ export default function EventMap({
             onClick={(e) => handleFilterLinkClick(e, selectedCategory, onlyFree, nextTomorrowFilter)}
           >
             <i className="fa-solid fa-calendar-plus"></i>
-            <span>{t.statusTomorrow} ({stats.tomorrowTotal})</span>
+            <span>{t.statusTomorrow}{chipCount(stats.tomorrowTotal)}</span>
           </a>
 
           <a
@@ -752,7 +794,7 @@ export default function EventMap({
             onClick={(e) => handleFilterLinkClick(e, selectedCategory, !onlyFree, quickFilter)}
           >
             <i className="fa-solid fa-tag"></i>
-            <span>{t.filterFree} ({stats.freeTotal})</span>
+            <span>{t.filterFree}{chipCount(stats.freeTotal)}</span>
           </a>
 
           {CATEGORY_CHIPS.map((chip) => {
@@ -766,7 +808,7 @@ export default function EventMap({
                 onClick={(e) => handleFilterLinkClick(e, nextCategory, onlyFree, quickFilter)}
               >
                 <i className={`fa-solid ${chip.icon}`}></i>
-                <span>{t[chip.label]} ({stats.categoryCounts[chip.key]})</span>
+                <span>{t[chip.label]}{chipCount(stats.categoryCounts[chip.key])}</span>
               </a>
             );
           })}
@@ -1072,6 +1114,30 @@ export default function EventMap({
               {/* Short visible intro for the current page (replaces the old hidden crawler text) */}
               <p className="list-intro">{pageCopy.intro}</p>
 
+              {venueInfo && (
+                <section className="venue-info">
+                  <h2 className="venue-info-title">
+                    {language === "de" ? `Über ${venueInfo.name}` : `About ${venueInfo.name}`}
+                  </h2>
+                  <p className="venue-info-about">{venueInfo.about}</p>
+                  <p className="venue-info-address">
+                    <i className="fa-solid fa-location-dot"></i> {venueInfo.address}, {venueInfo.postalCode} Wien
+                    ({venueInfo.district})
+                  </p>
+                  {venueInfo.website && (
+                    <a
+                      href={venueInfo.website}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="venue-info-link"
+                    >
+                      {language === "de" ? "Offizielle Website" : "Official website"}{" "}
+                      <i className="fa-solid fa-arrow-up-right-from-square"></i>
+                    </a>
+                  )}
+                </section>
+              )}
+
               {/* Search bar strictly over events */}
               <div className="sidebar-search-container">
                 <i className="fa-solid fa-magnifying-glass search-icon"></i>
@@ -1079,7 +1145,10 @@ export default function EventMap({
                   type="text"
                   placeholder={t.searchPlaceholder}
                   value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onChange={(e) => {
+                    ensureFullData();
+                    setSearchQuery(e.target.value);
+                  }}
                   className="search-input sidebar-search-input"
                 />
               </div>

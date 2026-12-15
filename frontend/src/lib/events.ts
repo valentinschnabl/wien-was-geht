@@ -225,6 +225,14 @@ export interface LocationHubConfig {
   searchTerm: string;
   title: string;
   description: string;
+  /** Street address (shown on the venue page and in Place structured data) */
+  address: string;
+  postalCode: string;
+  district: string;
+  /** Short evergreen description, so the page has content even on days without events */
+  about: string;
+  /** Official website, if one is reachable */
+  website?: string;
 }
 
 /**
@@ -254,6 +262,12 @@ export const LOCATIONS_CONFIG: Record<string, LocationHubConfig> = {
     title: "Events at Arena Wien — Concerts & Open-Air Schedule",
     description:
       "Current event schedule at Arena Wien (Baumgasse, Erdberg): live concerts, open-airs, and club nights on the live map.",
+    address: "Baumgasse 80",
+    postalCode: "1030",
+    district: "Landstraße",
+    about:
+      "Die Arena Wien ist ein Veranstaltungsort auf dem Gelände eines ehemaligen Schlachthofs in Erdberg. Auf mehreren Bühnen drinnen und im Sommer auf der großen Open-Air-Fläche laufen Rock-, Indie-, Metal- und Hip-Hop-Konzerte, dazu Club-Nächte und Flohmärkte.",
+    website: "https://arena.wien",
   },
   "flex": {
     name: "Flex",
@@ -261,6 +275,12 @@ export const LOCATIONS_CONFIG: Record<string, LocationHubConfig> = {
     title: "Events at Flex Vienna — Concerts & Club Nights",
     description:
       "Current program at the legendary Flex on the Danube Canal: live gigs, drum & bass, techno, and club nights on the live map.",
+    address: "Augartenbrücke 1",
+    postalCode: "1010",
+    district: "Innere Stadt",
+    about:
+      "Das Flex liegt direkt am Donaukanal bei der Augartenbrücke. Der Club ist bekannt für seine Soundanlage und ein Programm aus Drum & Bass, Techno, Live-Konzerten und Indie-Nächten; im Sommer ist das Flex Café am Kanal ein beliebter Treffpunkt.",
+    website: "https://flex.at",
   },
   "fluc": {
     name: "Fluc & Fluc Wanne",
@@ -268,6 +288,12 @@ export const LOCATIONS_CONFIG: Record<string, LocationHubConfig> = {
     title: "Events at Fluc & Fluc Wanne — Program at Praterstern",
     description:
       "Live gigs, parties, and electronic music at Fluc and Fluc Wanne at Praterstern. Live event calendar on WienWasGeht.",
+    address: "Praterstern 5",
+    postalCode: "1020",
+    district: "Leopoldstadt",
+    about:
+      "Fluc und Fluc Wanne am Praterstern sind ein Club- und Konzertort für elektronische Musik, experimentelle Live-Acts und Partys. Das Programm ist bewusst vielfältig, von Techno über Noise bis zu Indie-Konzerten.",
+    website: "https://fluc.at",
   },
   "pratersauna": {
     name: "Pratersauna",
@@ -275,6 +301,11 @@ export const LOCATIONS_CONFIG: Record<string, LocationHubConfig> = {
     title: "Parties at Pratersauna Vienna — Clubbing & Open-Air",
     description:
       "Club nights, pool sessions, and electronic beats at Pratersauna in Vienna's Prater on the interactive live map.",
+    address: "Waldsteingartenstraße 135",
+    postalCode: "1020",
+    district: "Leopoldstadt",
+    about:
+      "Die Pratersauna ist ein Club in einem ehemaligen Saunabad im Prater, mit Pool im Außenbereich. Im Programm stehen vor allem elektronische Club-Nächte und Open-Air-Events in der warmen Jahreszeit.",
   },
   "sass": {
     name: "SASS Music Club",
@@ -282,6 +313,12 @@ export const LOCATIONS_CONFIG: Record<string, LocationHubConfig> = {
     title: "Events at SASS Music Club — Electronic Music at Karlsplatz",
     description:
       "House, techno, and intimate club culture at SASS Music Club at Karlsplatz, Vienna. Today's live events on WienWasGeht.",
+    address: "Karlsplatz 1",
+    postalCode: "1010",
+    district: "Innere Stadt",
+    about:
+      "Der SASS Music Club am Karlsplatz ist ein kleiner Club für House und Techno mitten in der Stadt. Internationale und lokale DJs legen hier in intimer Atmosphäre auf.",
+    website: "https://sassvienna.com",
   },
   "porgy-bess": {
     name: "Porgy & Bess",
@@ -289,6 +326,12 @@ export const LOCATIONS_CONFIG: Record<string, LocationHubConfig> = {
     title: "Concerts at Porgy & Bess — Vienna Jazz & Music Club",
     description:
       "Live concert program at Porgy & Bess jazz club in Riemergasse: jazz, world music, and live concerts on the map.",
+    address: "Riemergasse 11",
+    postalCode: "1010",
+    district: "Innere Stadt",
+    about:
+      "Porgy & Bess ist der bekannteste Jazzclub Wiens, in der Riemergasse nahe dem Stubentor. Auf dem Programm stehen Jazz, Improvisation, Weltmusik und verwandte Stile mit lokalen und internationalen Musiker*innen.",
+    website: "https://www.porgy.at",
   },
   "wiener-konzerthaus": {
     name: "Wiener Konzerthaus",
@@ -296,6 +339,12 @@ export const LOCATIONS_CONFIG: Record<string, LocationHubConfig> = {
     title: "Concerts at Wiener Konzerthaus — Classical, Jazz & Pop",
     description:
       "Current schedule at Wiener Konzerthaus on Lothringerstraße: classical performances, chamber orchestra, world music, and concerts.",
+    address: "Lothringerstraße 20",
+    postalCode: "1030",
+    district: "Landstraße",
+    about:
+      "Das Wiener Konzerthaus am Rand des Stadtparks ist eines der großen Konzerthäuser der Stadt. In mehreren Sälen laufen Klassik, Neue Musik, Jazz, Weltmusik und Pop.",
+    website: "https://konzerthaus.at",
   },
   "chelsea": {
     name: "Chelsea",
@@ -303,6 +352,12 @@ export const LOCATIONS_CONFIG: Record<string, LocationHubConfig> = {
     title: "Events at Chelsea Vienna — Live Gigs & Britpop at the Arches",
     description:
       "Concerts, indie gigs, and DJ nights at Chelsea under the historic Vienna Gürtel Stadtbahn arches.",
+    address: "Lerchenfelder Gürtel, U-Bahnbögen 29–30",
+    postalCode: "1080",
+    district: "Josefstadt",
+    about:
+      "Das Chelsea in den Stadtbahnbögen am Lerchenfelder Gürtel ist ein Lokal für Indie, Rock und Britpop. Neben Live-Konzerten gibt es DJ-Nächte und Fußballübertragungen.",
+    website: "https://www.chelsea.co.at",
   },
   "the-loft": {
     name: "The Loft",
@@ -310,6 +365,12 @@ export const LOCATIONS_CONFIG: Record<string, LocationHubConfig> = {
     title: "Events at The Loft Vienna — Parties, Slams & Gigs",
     description:
       "Current schedule at The Loft at Lerchenfelder Gürtel: 90s parties, poetry slams, live concerts, and DJ club nights.",
+    address: "Lerchenfelder Gürtel 37",
+    postalCode: "1160",
+    district: "Ottakring",
+    about:
+      "The Loft am Lerchenfelder Gürtel ist ein Lokal auf mehreren Ebenen mit Konzerten, Poetry Slams, Lesungen und Partys von 90er-Nächten bis Indie.",
+    website: "https://www.theloft.at",
   },
   "das-werk": {
     name: "Das WERK",
@@ -317,6 +378,12 @@ export const LOCATIONS_CONFIG: Record<string, LocationHubConfig> = {
     title: "Events at Das WERK Vienna — Art & Underground Club Culture",
     description:
       "Electronic music, art, and underground nightlife at Das WERK at Spittelauer Lände on the Danube Canal.",
+    address: "Spittelauer Lände 12",
+    postalCode: "1090",
+    district: "Alsergrund",
+    about:
+      "Das WERK an der Spittelauer Lände ist ein Club- und Kulturort für elektronische Musik und Underground-Kultur, direkt am Donaukanal.",
+    website: "https://www.daswerk.org",
   },
   "grelle-forelle": {
     name: "Grelle Forelle",
@@ -324,6 +391,12 @@ export const LOCATIONS_CONFIG: Record<string, LocationHubConfig> = {
     title: "Events at Grelle Forelle — Techno & Underground at the Canal",
     description:
       "Top techno lineups and underground electronic music at Grelle Forelle at Spittelauer Lände on the live map.",
+    address: "Spittelauer Lände 12",
+    postalCode: "1090",
+    district: "Alsergrund",
+    about:
+      "Die Grelle Forelle an der Spittelauer Lände ist einer der bekanntesten Techno-Clubs Wiens, mit internationalen Bookings und langen Club-Nächten am Donaukanal.",
+    website: "https://www.grelleforelle.com",
   },
   // Venues with official programme feeds (see backend venue-feeds connector)
   "reigen": {
@@ -332,6 +405,12 @@ export const LOCATIONS_CONFIG: Record<string, LocationHubConfig> = {
     title: "Reigen Wien — Programm, Konzerte & Clubbing heute",
     description:
       "Live-Konzerte, Weltmusik, Latin und Club-Nächte im Reigen in der Hadikgasse (14. Bezirk): das aktuelle Programm für heute und morgen auf der Wien-Karte.",
+    address: "Hadikgasse 62",
+    postalCode: "1140",
+    district: "Penzing",
+    about:
+      "Das Reigen in der Hadikgasse ist ein Live-Club für Weltmusik, Latin, Jazz, Blues und Singer-Songwriter, dazu kommen Tanz- und Club-Abende.",
+    website: "https://www.reigen.at",
   },
   "loop": {
     name: "Loop",
@@ -339,6 +418,12 @@ export const LOCATIONS_CONFIG: Record<string, LocationHubConfig> = {
     title: "Loop Bar Wien — Jazz-Sessions & Live-Musik am Gürtel",
     description:
       "Jazz-Sessions, Jams und Live-Musik in der Loop Bar in den U6-Bögen am Lerchenfelder Gürtel: was heute und morgen auf dem Programm steht.",
+    address: "Lerchenfelder Gürtel, U-Bahn-Bogen 26–27",
+    postalCode: "1080",
+    district: "Josefstadt",
+    about:
+      "Die Loop Bar in den U6-Bögen am Lerchenfelder Gürtel bietet regelmäßige Jazz-Sessions, Jams und Live-Musik, oft bei freier Spende.",
+    website: "https://loop.co.at",
   },
   "mak": {
     name: "MAK – Museum für angewandte Kunst",
@@ -346,6 +431,12 @@ export const LOCATIONS_CONFIG: Record<string, LocationHubConfig> = {
     title: "MAK Wien — Veranstaltungen, Führungen & Eröffnungen",
     description:
       "Führungen, Ausstellungseröffnungen, Vorträge und Workshops im MAK – Museum für angewandte Kunst am Stubenring: die Termine für heute und morgen.",
+    address: "Stubenring 5",
+    postalCode: "1010",
+    district: "Innere Stadt",
+    about:
+      "Das MAK – Museum für angewandte Kunst am Stubenring zeigt Design, Architektur und Kunsthandwerk. Neben den Ausstellungen gibt es Führungen, Vorträge, Workshops und Eröffnungen.",
+    website: "https://www.mak.at",
   },
   "kabarett-niedermair": {
     name: "Kabarett Niedermair",
@@ -353,6 +444,12 @@ export const LOCATIONS_CONFIG: Record<string, LocationHubConfig> = {
     title: "Kabarett Niedermair — Spielplan heute & morgen",
     description:
       "Kabarett und Comedy im Kabarett Niedermair in der Josefstadt: welche Programme heute und morgen gespielt werden, mit Uhrzeit und Lage auf der Karte.",
+    address: "Lenaugasse 1a",
+    postalCode: "1080",
+    district: "Josefstadt",
+    about:
+      "Das Kabarett Niedermair in der Josefstadt ist eine der traditionsreichen Kabarettbühnen Wiens. Gespielt werden Programme bekannter und neuer Kabarettist*innen, oft mehrmals pro Woche.",
+    website: "https://www.niedermair.at",
   },
   "filmmuseum": {
     name: "Österreichisches Filmmuseum",
@@ -360,6 +457,12 @@ export const LOCATIONS_CONFIG: Record<string, LocationHubConfig> = {
     title: "Filmmuseum Wien — Kinoprogramm heute & morgen",
     description:
       "Das aktuelle Kinoprogramm des Österreichischen Filmmuseums in der Albertina: Filmklassiker, Retrospektiven und Reihen für heute und morgen.",
+    address: "Augustinerstraße 1",
+    postalCode: "1010",
+    district: "Innere Stadt",
+    about:
+      "Das Österreichische Filmmuseum im Gebäude der Albertina zeigt Filmgeschichte im Kino: Retrospektiven, Klassiker, Experimentalfilm und thematische Reihen, viele davon von Filmkopie.",
+    website: "https://www.filmmuseum.at",
   },
   "sargfabrik": {
     name: "Sargfabrik",
@@ -367,5 +470,11 @@ export const LOCATIONS_CONFIG: Record<string, LocationHubConfig> = {
     title: "Sargfabrik Wien — Konzerte & Kulturprogramm",
     description:
       "Konzerte, Kindervorstellungen und Kultur in der Sargfabrik in Penzing: das Programm für heute und morgen auf der Wien-Karte.",
+    address: "Goldschlagstraße 169",
+    postalCode: "1140",
+    district: "Penzing",
+    about:
+      "Die Sargfabrik ist ein Wohn- und Kulturprojekt in einer ehemaligen Sargfabrik in Penzing. Im Kulturhaus laufen Konzerte von Jazz bis Weltmusik, Kindervorstellungen und Lesungen.",
+    website: "https://sargfabrik.at",
   },
 };

@@ -607,6 +607,43 @@ a.badge-cat:hover {
   margin-bottom: 10px;
 }
 
+/* Venue pages: evergreen details about the place */
+.venue-info {
+  background: var(--subtle-bg);
+  border: 1px solid var(--panel-border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+.venue-info-title {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--text-main);
+  margin-bottom: 4px;
+}
+
+.venue-info-about {
+  margin-bottom: 6px;
+}
+
+.venue-info-address {
+  margin-bottom: 4px;
+}
+
+.venue-info-link {
+  color: var(--accent-primary);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.venue-info-link:hover {
+  text-decoration: underline;
+}
+
 .search-icon {
   position: absolute;
   left: 12px;

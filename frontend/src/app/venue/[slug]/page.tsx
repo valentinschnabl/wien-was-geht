@@ -76,6 +76,22 @@ export default async function VenuePage({ params }: Props) {
   // Filter events for this venue for structured data
   const venueEvents = initialEvents.filter((ev) => venueMatchesHub(ev.venueName, config));
 
+  // The venue itself, so the page carries stable facts beyond today's events
+  const placeJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Place",
+    name: config.name,
+    description: config.about,
+    address: {
+      "@type": "PostalAddress",
+      streetAddress: config.address,
+      postalCode: config.postalCode,
+      addressLocality: "Wien",
+      addressCountry: "AT",
+    },
+    ...(config.website ? { url: config.website, sameAs: [config.website] } : {}),
+  };
+
   const heading = `Events & Schedule at ${config.name} Vienna`;
   const eventJsonLd = generateEventJsonLd(
     venueEvents,
@@ -92,11 +108,24 @@ export default async function VenuePage({ params }: Props) {
           dangerouslySetInnerHTML={{ __html: serializeJsonLd(eventJsonLd) }}
         />
       )}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(placeJsonLd) }}
+      />
 
       {/* Pre-filtered Map View focused on the specific Venue */}
       <EventMap
         renderedAt={renderedAt}
-        initialEvents={initialEvents}
+        initialEvents={venueEvents}
+        partialEvents
+        venueInfo={{
+          name: config.name,
+          address: config.address,
+          postalCode: config.postalCode,
+          district: config.district,
+          about: config.about,
+          website: config.website,
+        }}
         initialSearchQuery={config.searchTerm}
       />
     </main>

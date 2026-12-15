@@ -83,7 +83,8 @@ export default async function TomorrowPage() {
       {/* Map view automatically set to tomorrow */}
       <EventMap
         renderedAt={renderedAt}
-        initialEvents={initialEvents}
+        initialEvents={tomorrowEvents}
+        partialEvents
         initialQuickFilter="tomorrow"
       />
     </main>
