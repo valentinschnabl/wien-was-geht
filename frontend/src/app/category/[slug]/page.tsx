@@ -72,6 +72,8 @@ export default async function CategoryPage({ params }: Props) {
   const isFree = config.onlyFree === true;
 
   const initialEvents = await getInitialEvents();
+  // Shared with the browser so its first render matches this (cached) HTML
+  const renderedAt = new Date().toISOString();
 
   // Filter events specifically for this category's JSON-LD Structured Data
   const categoryEvents = initialEvents.filter((ev) => {
@@ -102,6 +104,7 @@ export default async function CategoryPage({ params }: Props) {
 
       {/* Pre-filtered Interactive Map View */}
       <EventMap
+        renderedAt={renderedAt}
         initialEvents={initialEvents}
         initialCategory={config.categoryKey}
         initialOnlyFree={isFree}

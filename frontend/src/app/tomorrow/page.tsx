@@ -6,6 +6,7 @@ import {
   siteUrl,
 } from "@/lib/events";
 import { serializeJsonLd } from "@/lib/json-ld";
+import { viennaDayEnd, viennaDayStart } from "@/lib/vienna-time";
 
 // Cache the rendered page and refresh it every 5 minutes (ISR). Filters in the
 // query string (?when=, ?free=, ?category=, ?lang=, ?event=) are applied in the
@@ -47,11 +48,12 @@ export const metadata: Metadata = {
 
 export default async function TomorrowPage() {
   const initialEvents = await getInitialEvents();
+  // Shared with the browser so its first render matches this (cached) HTML
+  const renderedAt = new Date().toISOString();
 
-  const tomorrow = new Date();
-  tomorrow.setDate(tomorrow.getDate() + 1);
-  const tomorrowStart = new Date(tomorrow.setHours(0, 0, 0, 0));
-  const tomorrowEnd = new Date(tomorrow.setHours(23, 59, 59, 999));
+  // "Tomorrow" in Vienna, not in the server's timezone (UTC on Vercel)
+  const tomorrowStart = viennaDayStart(new Date(renderedAt), 1);
+  const tomorrowEnd = viennaDayEnd(new Date(renderedAt), 1);
 
   const tomorrowEvents = initialEvents.filter((ev) => {
     if (!ev.startTime) return false;
@@ -80,6 +82,7 @@ export default async function TomorrowPage() {
 
       {/* Map view automatically set to tomorrow */}
       <EventMap
+        renderedAt={renderedAt}
         initialEvents={initialEvents}
         initialQuickFilter="tomorrow"
       />

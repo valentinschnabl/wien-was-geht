@@ -12,6 +12,13 @@ import { calculateDistanceKm } from "@/lib/distance";
 import { buildOverloadedUrl, parseUrlFilters } from "@/lib/routing";
 import { getVenueSlug, toEventRecord } from "@/lib/events";
 import { getPageCopy } from "@/lib/page-copy";
+import {
+  formatEventDateRange,
+  formatViennaTime,
+  isViennaAllDay,
+  viennaDayEnd,
+  viennaDayStart,
+} from "@/lib/vienna-time";
 
 type QuickFilter = "all" | "live" | "tomorrow";
 
@@ -35,86 +42,14 @@ const MapView = dynamic(() => import("./MapView"), {
   loading: () => <div className="map-loading">Lade Karte...</div>,
 });
 
-function formatEventDateRange(
-  startStr: string | null | undefined,
-  endStr: string | null | undefined,
-  lang: "de" | "en"
-): string {
-  if (!startStr) return "";
-
-  const start = new Date(startStr);
-  const end = endStr ? new Date(endStr) : null;
-
-  const locale = lang === "de" ? "de-AT" : "en-US";
-
-  // Check if start and end are on the same calendar day
-  const isSameDay =
-    end === null ||
-    (start.getFullYear() === end.getFullYear() &&
-      start.getMonth() === end.getMonth() &&
-      start.getDate() === end.getDate());
-
-  const formatDate = (date: Date) => {
-    return date.toLocaleDateString(locale, {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-    });
-  };
-
-  const formatTime = (date: Date) => {
-    return date.toLocaleTimeString(locale, {
-      hour: "2-digit",
-      minute: "2-digit",
-      hour12: false,
-    });
-  };
-
-  if (isSameDay) {
-    const dateFormatted = formatDate(start);
-    if (end) {
-      // Check if they have a real time (meaning not 00:00 to 23:59)
-      const isFullDay =
-        start.getHours() === 0 &&
-        start.getMinutes() === 0 &&
-        end.getHours() === 23 &&
-        end.getMinutes() === 59;
-
-      if (isFullDay) {
-        return dateFormatted;
-      }
-
-      return `${dateFormatted}, ${formatTime(start)} – ${formatTime(end)}`;
-    }
-    return `${dateFormatted}, ${formatTime(start)}`;
-  } else {
-    // Multi-day event
-    const startFormatted = start.toLocaleDateString(locale, {
-      day: "numeric",
-      month: "short",
-    });
-    const endFormatted = end ? formatDate(end) : "";
-    
-    // Check if years are the same
-    const sameYear = end && start.getFullYear() === end.getFullYear();
-    const finalStartFormatted = sameYear
-      ? startFormatted
-      : start.toLocaleDateString(locale, {
-          day: "numeric",
-          month: "short",
-          year: "numeric",
-        });
-
-    return end ? `${finalStartFormatted} – ${endFormatted}` : finalStartFormatted;
-  }
-}
-
 export interface EventMapProps {
   initialEvents?: EventRecord[];
   initialCategory?: string;
   initialOnlyFree?: boolean;
   initialQuickFilter?: "all" | "live" | "tomorrow";
   initialSearchQuery?: string;
+  /** Server render time (ISO). The first browser render uses it so the HTML matches exactly. */
+  renderedAt?: string;
 }
 
 export default function EventMap({
@@ -123,6 +58,7 @@ export default function EventMap({
   initialOnlyFree,
   initialQuickFilter,
   initialSearchQuery,
+  renderedAt,
 }: EventMapProps) {
   const [language, setLanguage] = useState<Language>("de");
   const [theme, setTheme] = useState<"light" | "dark">("light");
@@ -519,20 +455,24 @@ export default function EventMap({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // "Now" for live/today/tomorrow logic. The first render uses the server's render
+  // time so the browser output matches the (possibly cached) server HTML; after
+  // mounting it switches to the real clock and ticks every minute.
+  const [nowMs, setNowMs] = useState<number>(() => (renderedAt ? Date.parse(renderedAt) : 0));
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setNowMs(Date.now());
+    const timer = setInterval(() => setNowMs(Date.now()), 60 * 1000);
+    return () => clearInterval(timer);
+  }, []);
+
   // Filter events: SCOPED TO TODAY OR TOMORROW
   const filteredEvents = useMemo(() => {
-    const now = new Date();
-    const todayStart = new Date(now);
-    todayStart.setHours(0, 0, 0, 0);
-    const todayEnd = new Date(now);
-    todayEnd.setHours(23, 59, 59, 999);
-
-    const tomorrowStart = new Date(now);
-    tomorrowStart.setDate(tomorrowStart.getDate() + 1);
-    tomorrowStart.setHours(0, 0, 0, 0);
-    const tomorrowEnd = new Date(now);
-    tomorrowEnd.setDate(tomorrowEnd.getDate() + 1);
-    tomorrowEnd.setHours(23, 59, 59, 999);
+    const now = new Date(nowMs);
+    const todayStart = viennaDayStart(now);
+    const todayEnd = viennaDayEnd(now);
+    const tomorrowStart = viennaDayStart(now, 1);
+    const tomorrowEnd = viennaDayEnd(now, 1);
 
     // Reference location: User coordinates or fallback to Vienna City Center (48.2082, 16.3738)
     const referenceLocation = userLocation ?? { lat: 48.2082, lng: 16.3738 };
@@ -554,16 +494,13 @@ export default function EventMap({
           );
         }
 
-        const start = ev.startTime ? new Date(ev.startTime) : new Date();
-        const isAllDay =
-          start.getHours() === 0 &&
-          start.getMinutes() === 0 &&
-          (!ev.endTime || (new Date(ev.endTime).getHours() === 23 && new Date(ev.endTime).getMinutes() === 59));
+        const start = ev.startTime ? new Date(ev.startTime) : now;
+        const isAllDay = isViennaAllDay(start, ev.endTime ? new Date(ev.endTime) : null);
 
         const end = ev.endTime
           ? new Date(ev.endTime)
           : isAllDay
-          ? new Date(new Date(start).setHours(23, 59, 59, 999))
+          ? viennaDayEnd(start)
           : new Date(start.getTime() + 3 * 60 * 60 * 1000);
 
         const isEventToday = start <= todayEnd && end >= todayStart;
@@ -642,7 +579,7 @@ export default function EventMap({
         }
         return a.title.localeCompare(b.title);
       });
-  }, [events, userLocation, includeConcluded, hideMultiDay, searchQuery, quickFilter, selectedCategory, onlyFree]);
+  }, [events, userLocation, includeConcluded, hideMultiDay, searchQuery, quickFilter, selectedCategory, onlyFree, nowMs]);
 
   // Compute category event counts for badges
   const stats = useMemo(() => {
@@ -661,18 +598,11 @@ export default function EventMap({
       Culinary: 0,
     };
 
-    const now = new Date();
-    const todayStart = new Date(now);
-    todayStart.setHours(0, 0, 0, 0);
-    const todayEnd = new Date(now);
-    todayEnd.setHours(23, 59, 59, 999);
-
-    const tomorrowStart = new Date(now);
-    tomorrowStart.setDate(tomorrowStart.getDate() + 1);
-    tomorrowStart.setHours(0, 0, 0, 0);
-    const tomorrowEnd = new Date(now);
-    tomorrowEnd.setDate(tomorrowEnd.getDate() + 1);
-    tomorrowEnd.setHours(23, 59, 59, 999);
+    const now = new Date(nowMs);
+    const todayStart = viennaDayStart(now);
+    const todayEnd = viennaDayEnd(now);
+    const tomorrowStart = viennaDayStart(now, 1);
+    const tomorrowEnd = viennaDayEnd(now, 1);
 
     events.forEach((ev) => {
       const isMultiDay =
@@ -684,7 +614,7 @@ export default function EventMap({
         return;
       }
 
-      const start = ev.startTime ? new Date(ev.startTime) : new Date();
+      const start = ev.startTime ? new Date(ev.startTime) : now;
       const end = ev.endTime ? new Date(ev.endTime) : new Date(start.getTime() + 3 * 3600000);
 
       const isToday = start <= todayEnd && end >= todayStart;
@@ -727,7 +657,7 @@ export default function EventMap({
     });
 
     return { todayTotal, tomorrowTotal, liveTotal, freeTotal, categoryCounts };
-  }, [events, quickFilter, includeConcluded, hideMultiDay]);
+  }, [events, quickFilter, includeConcluded, hideMultiDay, nowMs]);
 
   return (
     <div className="app-container-clean">
@@ -1163,10 +1093,7 @@ export default function EventMap({
 
                 {filteredEvents.map((event) => {
                   const startTimeStr = event.startTime
-                    ? new Date(event.startTime).toLocaleTimeString(
-                        language === "de" ? "de-AT" : "en-US",
-                        { hour: "2-digit", minute: "2-digit" }
-                      )
+                    ? formatViennaTime(new Date(event.startTime), language === "de" ? "de-AT" : "en-US")
                     : "";
                   const isHovered = event.id === hoveredEventId;
 

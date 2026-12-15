@@ -70,6 +70,8 @@ export default async function VenuePage({ params }: Props) {
   }
 
   const initialEvents = await getInitialEvents();
+  // Shared with the browser so its first render matches this (cached) HTML
+  const renderedAt = new Date().toISOString();
 
   // Filter events for this venue for structured data
   const venueEvents = initialEvents.filter((ev) => venueMatchesHub(ev.venueName, config));
@@ -93,6 +95,7 @@ export default async function VenuePage({ params }: Props) {
 
       {/* Pre-filtered Map View focused on the specific Venue */}
       <EventMap
+        renderedAt={renderedAt}
         initialEvents={initialEvents}
         initialSearchQuery={config.searchTerm}
       />

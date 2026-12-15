@@ -13,6 +13,8 @@ export const revalidate = 300;
 
 export default async function Home() {
   const initialEvents = await getInitialEvents();
+  // Shared with the browser so its first render matches this (cached) HTML
+  const renderedAt = new Date().toISOString();
   const eventJsonLd = generateEventJsonLd(initialEvents, siteUrl);
 
   return (
@@ -24,7 +26,7 @@ export default async function Home() {
         />
       )}
 
-      <EventMap initialEvents={initialEvents} />
+      <EventMap initialEvents={initialEvents} renderedAt={renderedAt} />
     </main>
   );
 }

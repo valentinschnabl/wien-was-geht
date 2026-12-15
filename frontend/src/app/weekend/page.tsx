@@ -53,6 +53,8 @@ export const metadata: Metadata = {
 
 export default async function WeekendPage() {
   const initialEvents = await getInitialEvents();
+  // Shared with the browser so its first render matches this (cached) HTML
+  const renderedAt = new Date().toISOString();
 
   const heading = "Events & Highlights This Weekend in Vienna";
   const eventJsonLd = generateEventJsonLd(
@@ -72,7 +74,7 @@ export default async function WeekendPage() {
       )}
 
       {/* Map view */}
-      <EventMap initialEvents={initialEvents} />
+      <EventMap initialEvents={initialEvents} renderedAt={renderedAt} />
     </main>
   );
 }
