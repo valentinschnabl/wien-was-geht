@@ -7,6 +7,7 @@ import { IEventProvider } from '../../interfaces/event-provider.interface';
 import { resolveViennaVenueCoordinates } from '../../common/constants/vienna-venues';
 import { detectIsFree } from '../../common/utils/pricing.util';
 import { createViennaDate } from '../../common/utils/time.util';
+import { CRAWLER_USER_AGENT } from '../../common/constants/user-agent';
 
 @Injectable()
 export class WardaService implements IEventProvider {
@@ -24,7 +25,7 @@ export class WardaService implements IEventProvider {
         this.httpService.get<string>(this.listingUrl, {
           headers: {
             'User-Agent':
-              'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+              CRAWLER_USER_AGENT,
             Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
             'Accept-Language': 'de-DE,de;q=0.9,en-US;q=0.8,en;q=0.7',
           },
@@ -71,7 +72,7 @@ export class WardaService implements IEventProvider {
             this.httpService.get<string>(detailUrl, {
               headers: {
                 'User-Agent':
-                  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+                  CRAWLER_USER_AGENT,
               },
               timeout: 6000,
             }),

@@ -5,6 +5,7 @@ import { Prisma } from '@prisma/client';
 import { IEventProvider } from '../../interfaces/event-provider.interface';
 import { resolveViennaVenueCoordinates } from '../../common/constants/vienna-venues';
 import { createViennaDate } from '../../common/utils/time.util';
+import { CRAWLER_USER_AGENT } from '../../common/constants/user-agent';
 
 interface RAEventListing {
   id: string;
@@ -115,7 +116,7 @@ export class ResidentAdvisorService implements IEventProvider {
             headers: {
               'Content-Type': 'application/json',
               'User-Agent':
-                'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+                CRAWLER_USER_AGENT,
               Referer: 'https://ra.co/events/at/vienna',
             },
             timeout: 10000,

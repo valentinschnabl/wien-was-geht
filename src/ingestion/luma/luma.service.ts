@@ -6,6 +6,7 @@ import { Prisma } from '@prisma/client';
 import { IEventProvider } from '../../interfaces/event-provider.interface';
 import { resolveViennaVenueCoordinates } from '../../common/constants/vienna-venues';
 import { detectIsFree } from '../../common/utils/pricing.util';
+import { CRAWLER_USER_AGENT } from '../../common/constants/user-agent';
 
 interface LumaEventItem {
   api_id?: string;
@@ -67,7 +68,7 @@ export class LumaService implements IEventProvider {
         this.httpService.get<string>(this.viennaUrl, {
           headers: {
             'User-Agent':
-              'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+              CRAWLER_USER_AGENT,
             'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
             'Accept-Language': 'de-DE,de;q=0.9,en;q=0.8',
           },

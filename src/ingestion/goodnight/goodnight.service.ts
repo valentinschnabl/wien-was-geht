@@ -5,6 +5,7 @@ import { Prisma } from '@prisma/client';
 import { IEventProvider } from '../../interfaces/event-provider.interface';
 import { resolveViennaVenueCoordinates } from '../../common/constants/vienna-venues';
 import { createViennaDate } from '../../common/utils/time.util';
+import { CRAWLER_USER_AGENT } from '../../common/constants/user-agent';
 
 interface GoodnightAddress {
   city?: string | null;
@@ -67,7 +68,7 @@ export class GoodnightService implements IEventProvider {
           this.httpService.get<GoodnightApiResponse>(this.endpoint, {
             headers: {
               'User-Agent':
-                'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+                CRAWLER_USER_AGENT,
               Accept: 'application/json',
             },
             params: {
@@ -82,7 +83,7 @@ export class GoodnightService implements IEventProvider {
           this.httpService.get<GoodnightApiResponse>(this.endpoint, {
             headers: {
               'User-Agent':
-                'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+                CRAWLER_USER_AGENT,
               Accept: 'application/json',
             },
             params: {

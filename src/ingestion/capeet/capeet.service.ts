@@ -5,6 +5,7 @@ import { Prisma } from '@prisma/client';
 import { IEventProvider } from '../../interfaces/event-provider.interface';
 import { applyViennaTime } from '../../common/utils/time.util';
 import { resolveViennaVenueCoordinates } from '../../common/constants/vienna-venues';
+import { CRAWLER_USER_AGENT } from '../../common/constants/user-agent';
 
 @Injectable()
 export class CapeetService implements IEventProvider {
@@ -21,7 +22,7 @@ export class CapeetService implements IEventProvider {
         this.httpService.get<string>(this.capeetUrl, {
           headers: {
             'User-Agent':
-              'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+              CRAWLER_USER_AGENT,
             Accept: 'text/html,application/xhtml+xml',
           },
           timeout: 8000,

@@ -4,6 +4,7 @@ import { firstValueFrom } from 'rxjs';
 import { Prisma } from '@prisma/client';
 import { IEventProvider } from '../../interfaces/event-provider.interface';
 import { createViennaDate } from '../../common/utils/time.util';
+import { CRAWLER_USER_AGENT } from '../../common/constants/user-agent';
 
 interface StadtWienApiResponse {
   hits?: {
@@ -79,7 +80,7 @@ export class StadtWienService implements IEventProvider {
       Origin: 'https://www.wien.gv.at',
       Referer: 'https://www.wien.gv.at/',
       'User-Agent':
-        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+        CRAWLER_USER_AGENT,
     };
 
     try {

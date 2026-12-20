@@ -1,5 +1,6 @@
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
+import { toTeaser } from '../common/utils/text.util';
 import { StadtWienService } from './stadt-wien/stadt-wien.service';
 import { EventfrogService } from './eventfrog/eventfrog.service';
 import { TicketmasterService } from './ticketmaster/ticketmaster.service';
@@ -126,7 +127,14 @@ export class IngestionService implements OnModuleInit {
       deduplicatedEvents,
     );
 
-    const persisted = await this.persistence.saveEvents(categorizedEvents);
+    // Publish only a short teaser of third-party descriptions; the full text stays
+    // with the source (each event links to its original listing).
+    const teaserEvents = categorizedEvents.map((ev) => ({
+      ...ev,
+      description: toTeaser(ev.description),
+    }));
+
+    const persisted = await this.persistence.saveEvents(teaserEvents);
 
     this.logger.log(
       `Ingestion complete. Combined total fetched: ${combinedEvents.length}, ` +

@@ -11,6 +11,7 @@ import {
   parseTribeEvents,
   viennaTwoDayWindow,
 } from './venue-feeds.parsers';
+import { CRAWLER_USER_AGENT } from '../../common/constants/user-agent';
 
 type FeedKind = 'tribe-api' | 'json-ld' | 'ics-from-page' | 'ics-links-on-page';
 
@@ -199,7 +200,7 @@ export class VenueFeedsService implements IEventProvider {
       this.httpService.get<T>(url, {
         params,
         headers: {
-          'User-Agent': 'WienWasGeht/1.0 (+https://www.wienwasgeht.at)',
+          'User-Agent': CRAWLER_USER_AGENT,
           'Accept-Language': 'de-AT,de;q=0.9',
         },
         timeout: 20000,
