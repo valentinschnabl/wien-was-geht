@@ -23,7 +23,12 @@ describe("i18n Localization Dictionaries", () => {
     expect(translations.de.imprintText).toContain("Margaretenstraße 89/2");
     expect(translations.de.imprintText).toContain("40023236");
     expect(translations.de.imprintText).toContain("valentin-schnabl.at");
-    expect(translations.de.imprintText).toContain("Stadt Wien Open Government Data");
+    // Stadt Wien open data is CC BY 4.0: source and licence must be named
+    expect(translations.de.imprintText).toContain("Stadt Wien – data.wien.gv.at");
+    expect(translations.de.imprintText).toContain("CC BY 4.0");
+    // § 5 ECG details for a trade-licensed operator
+    expect(translations.de.imprintText).toContain("Wirtschaftskammer Wien");
+    expect(translations.de.imprintText).toContain("ris.bka.gv.at");
     expect(translations.de.imprintText).toContain("simplyycoding@gmail.com");
     // Rausgegangen was dropped as a source (bot protection); venue feeds were added
     expect(translations.de.imprintText).not.toContain("Rausgegangen");
@@ -90,5 +95,15 @@ describe("i18n Localization Dictionaries", () => {
     expect(getCategoryIcon("Sports")).toBe("fa-person-running");
     expect(getCategoryIcon("Culinary")).toBe("fa-utensils");
     expect(getCategoryIcon("Unknown")).toBe("fa-palette");
+  });
+
+  it("privacy policy names every recipient of visitor data and the complaint authority", () => {
+    for (const lang of ["de", "en"] as const) {
+      const text = translations[lang].privacyText;
+      for (const name of ["Vercel", "Render", "Cloudflare", "Esri", "dsb.gv.at", "Art. 21", "Data Privacy Framework"]) {
+        expect(text).toContain(name);
+      }
+      expect(text).not.toContain("anonymisiert");
+    }
   });
 });

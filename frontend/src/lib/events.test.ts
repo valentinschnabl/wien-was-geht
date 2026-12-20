@@ -282,8 +282,9 @@ describe("events.ts — Category and Venue Hubs & Structured Data", () => {
         }),
       });
       const [event] = await getInitialEvents();
-      expect(event).toEqual({ id: "1", title: "Sample Event" });
-      expect(Object.keys(event)).not.toContain("provider");
+      // provider stays (source label), internal fields are dropped
+      expect(event).toEqual({ id: "1", title: "Sample Event", provider: "EVENTS_AT" });
+      expect(Object.keys(event)).not.toContain("externalId");
       expect(Object.keys(event)).not.toContain("updatedAt");
     });
 

@@ -22,6 +22,8 @@ export interface EventRecord {
   imageUrl?: string | null;
   category?: string | null;
   isFree?: boolean | null;
+  /** Data source identifier, e.g. "EVENTS_AT" (see lib/sources.ts) */
+  provider?: string | null;
   distanceKm?: number | null;
   temporalStatus?: "live" | "upcoming" | "tomorrow" | "concluded";
 }

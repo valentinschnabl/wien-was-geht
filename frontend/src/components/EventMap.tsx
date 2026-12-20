@@ -12,6 +12,8 @@ import { calculateDistanceKm } from "@/lib/distance";
 import { buildOverloadedUrl, localizePath, parseUrlFilters } from "@/lib/routing";
 import { getVenueSlug, toEventRecord } from "@/lib/events";
 import { getPageCopy } from "@/lib/page-copy";
+import { getEventSource } from "@/lib/sources";
+import { LEGAL_PATHS } from "@/lib/legal-paths";
 import {
   formatEventDateRange,
   formatViennaTime,
@@ -180,8 +182,6 @@ export default function EventMap({
   const [isMapPopupOpen, setIsMapPopupOpen] = useState(false);
   const [failedImageIds, setFailedImageIds] = useState<Record<string, boolean>>({});
 
-  // Modal overlay state (Impressum / Datenschutz)
-  const [activeModal, setActiveModal] = useState<"imprint" | "privacy" | null>(null);
 
   // Ref map for sidebar card elements
   const cardRefs = useRef<Record<string, HTMLElement | null>>({});
@@ -1029,6 +1029,38 @@ export default function EventMap({
                         ? "Keine nähere Beschreibung verfügbar."
                         : "No detailed description available.")}
                   </p>
+                  {(() => {
+                    // Credit the source; the full description lives there
+                    const source = getEventSource(selectedEvent.provider);
+                    if (!source) return null;
+                    return (
+                      <p className="event-source">
+                        {language === "de" ? "Quelle: " : "Source: "}
+                        {selectedEvent.url ? (
+                          <a href={selectedEvent.url} target="_blank" rel="noopener noreferrer">
+                            {source[language]}
+                          </a>
+                        ) : (
+                          source[language]
+                        )}
+                        {source.license && (
+                          <>
+                            {" · "}
+                            <a href={source.license.url} target="_blank" rel="noopener noreferrer license">
+                              {source.license.name}
+                            </a>
+                          </>
+                        )}
+                        {selectedEvent.url && (
+                          <span className="event-source-hint">
+                            {language === "de"
+                              ? " · vollständige Beschreibung beim Anbieter"
+                              : " · full description at the source"}
+                          </span>
+                        )}
+                      </p>
+                    );
+                  })()}
                 </div>
 
                 <div className="sidebar-detail-actions">
@@ -1321,102 +1353,16 @@ export default function EventMap({
             <span>{language === "de" ? "Bier ausgeben" : "Buy a beer"}</span>
           </a>
           <span className="footer-divider">&bull;</span>
-          <button
-            type="button"
-            className="btn-footer-link"
-            onClick={() => setActiveModal("imprint")}
-          >
+          {/* Own pages instead of a pop-up: always reachable, linkable and crawlable */}
+          <a href={LEGAL_PATHS.imprint[language]} className="btn-footer-link">
             {t.imprint}
-          </button>
+          </a>
           <span className="footer-divider">&bull;</span>
-          <button
-            type="button"
-            className="btn-footer-link"
-            onClick={() => setActiveModal("privacy")}
-          >
+          <a href={LEGAL_PATHS.privacy[language]} className="btn-footer-link">
             {t.privacyPolicy}
-          </button>
+          </a>
         </div>
       </footer>
-
-      {/* Impressum & Datenschutz Modal Overlay */}
-      {activeModal && (
-        <div className="modal-backdrop" onClick={() => setActiveModal(null)}>
-          <div className="modal-card" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header">
-              <h3>
-                {activeModal === "imprint" ? t.imprintTitle : t.privacyTitle}
-              </h3>
-              <button
-                type="button"
-                className="btn-close-modal"
-                onClick={() => setActiveModal(null)}
-                aria-label="Schließen / Close"
-              >
-                &times;
-              </button>
-            </div>
-            <div className="modal-body">
-              <p>
-                {(activeModal === "imprint" ? t.imprintText : t.privacyText)
-                  .split("\n")
-                  .map((line, idx) => {
-                    if (line.includes("https://valentin-schnabl.at")) {
-                      return (
-                        <span key={idx}>
-                          Website:{" "}
-                          <a
-                            href="https://valentin-schnabl.at"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                          >
-                            valentin-schnabl.at
-                          </a>
-                          {"\n"}
-                        </span>
-                      );
-                    }
-                    if (line.includes("simplyycoding@gmail.com")) {
-                      const prefix = line.split("simplyycoding@gmail.com")[0];
-                      return (
-                        <span key={idx}>
-                          {prefix}
-                          <a href="mailto:simplyycoding@gmail.com">
-                            simplyycoding@gmail.com
-                          </a>
-                          {"\n"}
-                        </span>
-                      );
-                    }
-                    return <span key={idx}>{line}{"\n"}</span>;
-                  })}
-              </p>
-            </div>
-            <div className="modal-footer modal-footer-flex">
-              {activeModal === "imprint" && (
-                <a
-                  href="https://buymeacoffee.com/wienwasgeht"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn btn-beer-modal"
-                >
-                  <i className="fa-solid fa-beer-mug-empty"></i>{" "}
-                  {language === "de"
-                    ? "Bier ausgeben (Projekt unterstützen) 🍺"
-                    : "Buy a beer (Support project) 🍺"}
-                </a>
-              )}
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={() => setActiveModal(null)}
-              >
-                {t.close}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* Floating Share Toast Notification */}
       {copiedToast && (

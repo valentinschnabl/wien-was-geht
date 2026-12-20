@@ -607,6 +607,23 @@ a.badge-cat:hover {
   margin-bottom: 10px;
 }
 
+/* "Quelle: …" line under an event description */
+.event-source {
+  margin-top: 8px;
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.event-source a {
+  color: var(--accent-primary);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.event-source a:hover {
+  text-decoration: underline;
+}
+
 /* Venue pages: evergreen details about the place */
 .venue-info {
   background: var(--subtle-bg);
@@ -1806,6 +1823,7 @@ a.badge-cat:hover {
 .btn-footer-link {
   background: transparent;
   border: none;
+  text-decoration: none;
   color: var(--text-muted);
   font-size: 0.76rem;
   font-weight: 600;
@@ -2403,4 +2421,50 @@ a.badge-cat:hover {
   .app-footer-clean {
     display: flex;
   }
+}
+
+
+/* Impressum & privacy pages */
+.legal-page {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 24px 20px 64px;
+  color: var(--text-main);
+  line-height: 1.6;
+  font-size: 0.95rem;
+  overflow-y: auto;
+  height: 100%;
+}
+
+.legal-nav {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 24px;
+  font-size: 0.85rem;
+}
+
+.legal-page h1 {
+  font-size: 1.6rem;
+  margin-bottom: 16px;
+}
+
+.legal-page h2 {
+  font-size: 1.05rem;
+  margin: 20px 0 6px;
+}
+
+.legal-page p {
+  margin-bottom: 8px;
+  color: var(--text-muted);
+}
+
+.legal-page a {
+  color: var(--accent-primary);
+  font-weight: 600;
+  text-decoration: none;
+  word-break: break-word;
+}
+
+.legal-page a:hover {
+  text-decoration: underline;
 }

@@ -4,9 +4,9 @@ export const siteUrl =
   process.env.NEXT_PUBLIC_SITE_URL || "https://www.wienwasgeht.at";
 
 /**
- * Keeps only the fields the website uses. The API also returns provider,
- * externalId, createdAt and updatedAt, which would otherwise be shipped to
- * every visitor twice (rendered HTML + React payload).
+ * Keeps only the fields the website uses. The API also returns externalId,
+ * createdAt and updatedAt, which would otherwise be shipped to every visitor
+ * twice (rendered HTML + React payload).
  */
 export function toEventRecord(raw: Record<string, unknown>): EventRecord {
   const pick = <T,>(key: string) => raw[key] as T;
@@ -23,6 +23,8 @@ export function toEventRecord(raw: Record<string, unknown>): EventRecord {
     imageUrl: pick<string | null>("imageUrl"),
     category: pick<string | null>("category"),
     isFree: pick<boolean | null>("isFree"),
+    // Shown as "Quelle: …" on the event (attribution of the data source)
+    provider: pick<string | null>("provider"),
   };
 }
 
