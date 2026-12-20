@@ -1,16 +1,16 @@
 # WienWasGeht — Real-Time Spatial Event Discovery for Vienna
 
-A privacy-focused, full-stack web application designed to aggregate, normalize, enrich, and map live events happening across Vienna, Austria (Today & Tomorrow).
+A privacy-focused, full-stack web application that aggregates, normalizes, enriches, and maps the events happening across Vienna, Austria, today and tomorrow.
 
-Live Platform: [wienwasgeht.at](https://wienwasgeht.at)
+Live Platform: [www.wienwasgeht.at](https://www.wienwasgeht.at) · English: [www.wienwasgeht.at/en](https://www.wienwasgeht.at/en)
 
 ---
 
 ## Overview
 
-Finding out what is happening in Vienna today or tomorrow usually requires checking dozens of fragmented platforms: club listings on Resident Advisor and ohschonhell.at, direct club and open-air concert programs (Arena Wien, Flex, Viper Room, O-Klub, Prater Dome), municipal cultural calendars, outdoor fitness sessions (Bewegt im Park), running races (Wienläuft), underground concert listings, tech & community meetups, theater feeds, editorial guides, and ticketing portals.
+Finding out what is happening in Vienna today or tomorrow usually requires checking dozens of fragmented platforms: club listings on Resident Advisor and ohschonhell.at, club and concert programs (Arena Wien, Flex, Viper Room, O-Klub, Prater Dome), municipal cultural calendars, outdoor fitness sessions (Bewegt im Park), running races (Wienläuft), underground concert listings, tech & community meetups, theater and cabaret programs, editorial guides, and ticketing portals.
 
-**WienWasGeht** solves this by running an automated ingestion engine that pulls from **17 verified data sources** across a rolling 48-hour window, normalizes heterogeneous schemas, classifies categories and resolves physical GPS coordinates using Google Gemini Flash, and serves the results on a fast, responsive map interface with zero client-side tracking.
+**WienWasGeht** runs an automated ingestion engine that pulls from **17 data sources** across a rolling 48-hour window, normalizes heterogeneous schemas, classifies categories and resolves GPS coordinates with Google Gemini Flash, and serves the results on a fast, responsive map in German and English, without tracking cookies.
 
 ---
 
@@ -18,31 +18,33 @@ Finding out what is happening in Vienna today or tomorrow usually requires check
 
 ```
 [ 17 Integrated Data Sources ]
-  - City of Vienna Open Government Data (data.wien.gv.at)
-  - Bewegt im Park (bewegt-im-park.at - Free outdoor sports & fitness courses across all 23 districts)
-  - Wienläuft (wienlaeuft.at - Running races & community running events)
+  - City of Vienna Open Government Data (data.wien.gv.at, CC BY 4.0)
+  - Bewegt im Park (bewegt-im-park.at - free outdoor sports & fitness, seasonal)
+  - Wienläuft (wienlaeuft.at - running races & community runs, seasonal)
   - WARDA (warda.at - Vienna lifestyle, nightlife & open-air events)
   - Vienna Club & Live Stage Feeds (Arena Wien, Flex, Viper Room, O-Klub, Prater Dome, Babenberger Passage, VIE i PEE, USUS am Wasser, Schikaneder, Flucc, DonauTechno, Celeste, B72, Rhiz, WUK, Gasometer Planet.tt, Jazzland, Zwe, Frau Mayer, Cabaret Fledermaus, Café Concerto, Zum Martin Sepp, Museumsquartier, Szene Wien)
   - Official venue programme feeds (Reigen, Loop, MAK, Kabarett Niedermair, Austrian Film Museum, Sargfabrik — events APIs, Schema.org JSON-LD and iCal exports)
-  - Luma Vienna (lu.ma/vienna - Tech meetups, runs, talks)
-  - Resident Advisor (ra.co - Electronic & club nights)
+  - Luma Vienna (lu.ma/vienna - tech meetups, runs, talks)
+  - Resident Advisor (ra.co - electronic & club nights)
   - ohschonhell.at (Vienna electronic & club culture)
-  - Capeet (Underground concert & indie gig feed)
-  - eintrittfrei.at (Curated free Vienna culture & open airs)
-  - Kultursommer Wien (Official festival API)
+  - Capeet (underground concert & indie gig feed)
+  - eintrittfrei.at (curated free Vienna culture & open airs)
+  - Kultursommer Wien (official festival API, seasonal)
   - Eventbrite API (Vienna region)
   - Eventfrog Public API (Vienna metro area)
   - Ticketmaster Discovery API (Austria / Vienna)
-  - Goodnight.at (Editorial city feed)
-  - events.at (Aggregated portal feed)
+  - Goodnight.at (editorial city feed)
+  - events.at (aggregated portal feed)
           │
           ▼
 [ Ingestion & Normalization Layer (NestJS 11) ]
-  - Modular Provider Adapters with isolated error handling (Promise.allSettled)
-  - Schema mapping to unified Event model & deterministic pricing detection
+  - Modular provider adapters with isolated error handling (Promise.allSettled)
+  - Honest crawler identification (WienWasGeht User-Agent) on every request
+  - Schema mapping to a unified Event model & deterministic pricing detection
+  - Descriptions stored as short teasers (max. 280 characters) with a link to the source
   - Automated 48h active retention & ongoing multi-day event preservation
-  - Dual-layer Geocoding (150+ in-memory venue centroids + Google Gemini Flash spatial resolution)
-  - Google Gemini Flash batch classification (with heuristic fallback)
+  - Dual-layer geocoding (150+ in-memory venue centroids + Google Gemini Flash)
+  - Google Gemini Flash batch classification (with keyword fallback)
           │
           ▼
 [ Persistence Layer ]
@@ -50,18 +52,19 @@ Finding out what is happening in Vienna today or tomorrow usually requires check
   - Prisma ORM with atomic batch upserts
           │
           ▼
-[ REST API & Cache ]
+[ REST API ]
   - GET /api/v1/events?date=today|tomorrow|all&free=true&category=...
-  - Fast response time (< 50ms for active payload)
+  - Per-IP rate limiting, strict CORS, validated query parameters
           │
           ▼
-[ Frontend PWA (Next.js 16 / React 19) ]
-  - Interactive Leaflet map with Esri Light & Esri Dark Gray Canvas tiles
+[ Frontend (Next.js 16 / React 19) ]
+  - German pages at /, English pages under /en (hreflang, own canonicals)
+  - Topic pages per category, venue pages with venue details, /tomorrow
+  - Pages cached and refreshed every 5 minutes (ISR); hub pages ship only their own events
+  - Interactive Leaflet map with Esri World Topo Map & Dark Gray Canvas tiles
   - Co-located venue pin micro-offsetting algorithm
-  - Pure client-side proximity calculations (Haversine formula)
-  - 0ms client-side toggling between Today and Tomorrow
-  - Free admission filter ([ GRATIS ])
-  - Bilingual localization (German & English)
+  - Client-side proximity calculations (Haversine formula)
+  - Instant client-side filters: Today, Now, Tomorrow, Free entry, categories
 ```
 
 ---
@@ -69,35 +72,48 @@ Finding out what is happening in Vienna today or tomorrow usually requires check
 ## Key Engineering Highlights
 
 ### 1. Multi-Source Ingestion & Modular Adapters
-- Pulls from REST APIs, GraphQL endpoints, Schema.org JSON-LD, and structured HTML parsers across **17 verified providers**.
-- Composite unique constraints (`externalId` + `provider`) prevent duplicate entries across repeated cron runs.
-- Daily automated retention cron at 04:00 UTC prunes expired events while preserving active ongoing multi-day exhibitions and festivals within the 48-hour active window.
+- Pulls from REST APIs, GraphQL endpoints, Schema.org JSON-LD, iCal exports and structured HTML parsers across **17 providers**.
+- Composite unique constraints (`externalId` + `provider`) prevent duplicate entries across repeated runs; cross-source deduplication keeps the richest version of an event.
+- Imports run daily at 04:00 UTC and on every startup; expired events are pruned while ongoing multi-day exhibitions and festivals stay within the 48-hour window.
+- Failing sources are logged as warnings instead of silently returning zero events.
 
-### 2. Multi-Day & Admission-Free Discovery
-- Instant client-side filtering via `[ HEUTE ]`, `[ MORGEN ]`, and `[ GRATIS ]` chips with dynamic temporal badge indicators (`[ JETZT ]`, `[ HEUTE ]`, `[ MORGEN ]`, `[ BEENDET ]`).
-- Full backend support for querying specific temporal and pricing windows (`/api/v1/events?date=today|tomorrow|all&free=true`).
+### 2. Fair Use of Third-Party Data
+- Every crawler request identifies itself as `WienWasGeht/1.0 (+https://www.wienwasgeht.at)` instead of imitating a browser.
+- Event descriptions are published as short teasers (max. 280 characters); each event shows its source ("Quelle: …") and links to the original listing.
+- City of Vienna open data is credited with its CC BY 4.0 licence.
+- Sources that block automated access (e.g. bot-protection challenges) are not circumvented.
 
-### 3. Dual-Layer Geocoding & City Center De-Clustering
-- **In-Memory Dictionary:** Over 150+ curated Vienna venues, club locations, and district centroids resolve in 0ms.
+### 3. Multi-Day & Admission-Free Discovery
+- Instant client-side filtering via the **Heute**, **Jetzt**, **Morgen** and **Eintritt frei** chips, plus category chips, with live status badges (**JETZT**, **HEUTE**, **MORGEN**, **BEENDET**).
+- All date logic ("today", "tomorrow", all-day events, times) is computed in Vienna time, so server and browser agree for every visitor worldwide.
+
+### 4. Dual-Layer Geocoding & City Center De-Clustering
+- **In-Memory Dictionary:** 150+ curated Vienna venues, club locations, and district centroids resolve instantly.
 - **AI Geocoding:** Unrecognized locations are evaluated by Google Gemini Flash to pinpoint real-world coordinates in Vienna.
-- **Out-of-Bounds Isolation:** Events outside Vienna (e.g. festivals in Lower Austria) or without physical locations are assigned `(0, 0)` so they remain cleanly listed in the sidebar without cluttering the map.
+- **Out-of-Bounds Isolation:** Events outside Vienna or without a physical location are assigned `(0, 0)` so they stay in the list without cluttering the map.
 
-### 4. LLM Categorization with Deterministic Fallbacks
-- Uses Google Gemini Flash in structured batches to categorize unstructured titles and descriptions into canonical categories (`Music`, `Culture`, `Nightlife`, `Culinary`, `Sports`, `Family`).
-- Automatically falls back to a fast, localized keyword heuristic when no API key is configured or on rate limits.
+### 5. LLM Categorization with Deterministic Fallbacks
+- Uses Google Gemini Flash in structured batches to categorize titles and descriptions into canonical categories (`Music`, `Culture`, `Nightlife`, `Culinary`, `Sports`, `Family`).
+- Falls back to a fast keyword heuristic when no API key is configured or on rate limits; AI output is validated against the allowed categories and Vienna's coordinates.
 
-### 5. Geometric Micro-Offsetting for Co-Located Events
-- Venues with multiple simultaneous events (e.g. festivals, multi-hall clubs) typically collapse onto identical GPS coordinates.
-- An angle-distributed micro-offsetting algorithm projects co-located pins into an equidistant 15m radius around the venue center, allowing individual pins to be clicked directly without clumsy spiderfy lines.
+### 6. Search Engine Optimization
+- German and English versions of every page with `hreflang` alternates, own canonicals and an XML sitemap listing both languages.
+- Topic pages per category and venue pages with address, description and `Place` structured data; filter variants carry `rel="nofollow"` and canonicalize to their topic page.
+- Event lists exposed as escaped Schema.org `ItemList`/`Event` JSON-LD.
 
-### 6. Privacy-First Proximity Awareness & Hosting
-- Complies strictly with GDPR / Austrian DSGVO standards.
-- User GPS coordinates are processed exclusively in the browser using the Haversine distance formula and are never transmitted to or logged on any server.
-- Web analytics are cookieless, aggregated, and anonymized via Vercel Web Analytics.
+### 7. Geometric Micro-Offsetting for Co-Located Events
+- Venues with multiple simultaneous events typically collapse onto identical GPS coordinates.
+- An angle-distributed micro-offsetting algorithm projects co-located pins into an equidistant 15m radius around the venue center, so individual pins can be clicked directly.
 
-### 7. Architectural Light & Dark Mode
-- Supports both Light Mode and an architectural Warm Slate Dark Mode (`#191c1a`, `#212522`, `#282d2a`, `#74a86c`) paired with Esri World Dark Gray Canvas map tiles.
-- Clean startup default to Light Mode with persistent local preference storage.
+### 8. Privacy & Security
+- User GPS coordinates are processed only in the browser (Haversine formula) and are never sent to or logged on any server.
+- No tracking cookies: analytics are cookieless and aggregated (Vercel Web Analytics & Speed Insights); fonts and icons are self-hosted.
+- Content-Security-Policy and security headers, JSON-LD escaping against injected markup, per-IP API rate limiting, and a manual import endpoint that is locked unless a secret is configured.
+- Imprint and privacy policy: [/impressum](https://www.wienwasgeht.at/impressum) · [/datenschutz](https://www.wienwasgeht.at/datenschutz).
+
+### 9. Light & Dark Mode
+- Light Mode and a Warm Slate Dark Mode (`#191c1a`, `#212522`, `#282d2a`, `#74a86c`) paired with Esri World Dark Gray Canvas map tiles.
+- Defaults to Light Mode; a chosen theme is remembered locally in the browser.
 
 ---
 
@@ -105,11 +121,11 @@ Finding out what is happening in Vienna today or tomorrow usually requires check
 
 | Layer | Technologies |
 |---|---|
-| Frontend | Next.js 16 (App Router), React 19, Vanilla CSS Design System, Leaflet, Vitest |
-| Backend | NestJS 11, TypeScript, RxJS, Jest |
+| Frontend | Next.js 16 (App Router, ISR), React 19, Vanilla CSS design system, Leaflet, Vitest |
+| Backend | NestJS 11, TypeScript, RxJS, @nestjs/throttler, Jest |
 | Database | PostgreSQL + PostGIS, Prisma ORM 6 |
 | AI / Enrichment | Google Gemini Flash API |
-| Hosting & Deployment | Vercel (Frontend), Render (Backend API), Supabase (PostgreSQL) |
+| Hosting & Deployment | Vercel (frontend, Frankfurt region), Render (backend API), Supabase (PostgreSQL) |
 
 ---
 
@@ -117,7 +133,7 @@ Finding out what is happening in Vienna today or tomorrow usually requires check
 
 ### Prerequisites
 - Node.js 20+
-- PostgreSQL 15+ (Local or Supabase)
+- PostgreSQL 15+ with PostGIS (local or Supabase)
 
 ### Setup & Installation
 
@@ -134,7 +150,7 @@ Finding out what is happening in Vienna today or tomorrow usually requires check
    cp .env.example .env
    cp frontend/.env.example frontend/.env.local
    ```
-   *Edit `.env` to supply your `DATABASE_URL` and provider keys.*
+   *Edit `.env` to supply your `DATABASE_URL` and optional provider keys. Both templates document every variable.*
 
 3. **Initialize the database:**
    ```bash
@@ -142,54 +158,62 @@ Finding out what is happening in Vienna today or tomorrow usually requires check
    npx prisma db push
    ```
 
-4. **Start the backend API (Port 3000):**
+4. **Start the backend API (port 3000):**
    ```bash
    npm run start:dev
    ```
+   *An import runs automatically on startup.*
 
-5. **Start the frontend application (Port 3001):**
+5. **Start the frontend application (port 3001):**
    ```bash
    cd frontend
    npm run dev
    ```
 
-Open `http://localhost:3001` in your browser.
+Open `http://localhost:3001` (German) or `http://localhost:3001/en` (English) in your browser.
 
 ---
 
 ## API Reference
 
+All endpoints are rate-limited to **300 requests per minute per IP** (`/health` excluded).
+
 ### `GET /api/v1/events`
-Returns paginated events with optional filtering.
+Returns events with optional filtering.
 
 **Query Parameters:**
-- `date` (string) — `today` (default), `tomorrow`, or `all`.
-- `free` (boolean) — Filter strictly for admission-free events (`free=true`).
-- `category` (string) — Filter by normalized category (`Music`, `Culture`, `Nightlife`, `Sports`, `Culinary`, `Family`).
-- `provider` (string) — Filter by source provider (`STADT_WIEN`, `BEWEGT_IM_PARK`, `WIENLAEUFT`, `VIENNA_CLUBS`, `LUMA`, `RESIDENT_ADVISOR`, `OH_SCHON_HELL`, `CAPEET`, `EINTRITT_FREI`, `KULTURSOMMER`, `GOODNIGHT`, `WARDA`, `RAUSGEGANGEN`, `EVENTS_AT`, `TICKETMASTER`, `EVENTBRITE`, `EVENTFROG`).
-- `limit` (number, default: 500) — Max records to return.
-- `offset` (number, default: 0) — Pagination offset.
+- `date` (string) — `today`, `tomorrow`, or `all`. Without it, the default is the 48-hour window (today and tomorrow).
+- `free` (boolean) — Only admission-free events (`free=true`).
+- `category` (string) — Normalized category (`Music`, `Culture`, `Nightlife`, `Sports`, `Culinary`, `Family`).
+- `provider` (string) — Source provider (`STADT_WIEN`, `BEWEGT_IM_PARK`, `WIENLAEUFT`, `VIENNA_CLUBS`, `VENUE_FEEDS`, `LUMA`, `RESIDENT_ADVISOR`, `OH_SCHON_HELL`, `CAPEET`, `EINTRITT_FREI`, `KULTURSOMMER`, `GOODNIGHT`, `WARDA`, `EVENTS_AT`, `TICKETMASTER`, `EVENTBRITE`, `EVENTFROG`).
+- `limit` (integer, default 500, max 2000) — Max records to return.
+- `offset` (integer, default 0, max 100000) — Pagination offset.
+
+Invalid numbers fall back to the defaults.
 
 ### `GET /api/v1/events/:id`
-Returns full metadata for a single event record.
+Returns a single event, or `404` if it does not exist.
+
+### `GET /health`
+Service status and uptime.
 
 ### `POST /ingestion/run`
-Manually triggers an immediate ingestion and enrichment cycle across all active data providers.
+Triggers an immediate import across all active sources. Requires the header `x-admin-key` matching `INGESTION_ADMIN_SECRET`; without a configured secret the endpoint is disabled (`503`). The daily and startup imports do not use this endpoint.
 
 ---
 
 ## Testing
 
-The project maintains comprehensive test suites with **155 automated tests** across both backend and frontend:
+The project has **250 automated tests** across backend and frontend:
 
 ```bash
-# Run backend test suite (NestJS / Jest) — 138 tests
+# Backend test suite (NestJS / Jest) — 167 tests
 npm run test
 
-# Run frontend test suite (Next.js / Vitest) — 17 tests
+# Frontend test suite (Next.js / Vitest) — 83 tests
 cd frontend && npm run test
 
-# Run full project test suite (155 tests)
+# Full project test suite (250 tests)
 npm run test && cd frontend && npm run test && cd ..
 ```
 
@@ -199,6 +223,9 @@ npm run test && cd frontend && npm run test && cd ..
 
 Media Owner & Operator: **Dipl.-Ing. Valentin Schnabl**, Vienna, Austria.  
 Website: [valentin-schnabl.at](https://valentin-schnabl.at)  
-Gewerberegister / GISA: `40023236`
+Gewerberegister / GISA: `40023236`  
+Full imprint: [wienwasgeht.at/impressum](https://www.wienwasgeht.at/impressum) · Privacy policy: [wienwasgeht.at/datenschutz](https://www.wienwasgeht.at/datenschutz)
 
 This project is licensed under the **PolyForm Noncommercial License 1.0.0**. You are free to use, modify, study, and share this software for noncommercial, educational, and community purposes.
+
+Event data belongs to the respective organizers and platforms; City of Vienna data is used under CC BY 4.0.
