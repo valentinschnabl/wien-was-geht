@@ -1,5 +1,24 @@
 import { CATEGORY_TO_SLUG, SLUG_TO_CATEGORY } from "./events";
 
+export type SiteLanguage = "de" | "en";
+
+/**
+ * German pages live at the root ("/", "/tomorrow", "/category/…"), English pages
+ * under "/en" ("/en", "/en/tomorrow", "/en/category/…").
+ */
+export function splitLanguagePath(pathname: string): { lang: SiteLanguage; path: string } {
+  if (pathname === "/en" || pathname === "/en/") return { lang: "en", path: "/" };
+  if (pathname.startsWith("/en/")) return { lang: "en", path: pathname.slice(3) };
+  return { lang: "de", path: pathname || "/" };
+}
+
+/** Adds the "/en" prefix for English; German paths stay unprefixed. */
+export function localizePath(path: string, lang: SiteLanguage): string {
+  const clean = splitLanguagePath(path).path;
+  if (lang === "de") return clean;
+  return clean === "/" ? "/en" : `/en${clean}`;
+}
+
 export interface BuildUrlOptions {
   currentPath?: string;
   category?: string; // e.g. "Nightlife", "Music", "all"
@@ -13,7 +32,7 @@ export interface ParsedUrlFilters {
   category: string;
   onlyFree: boolean;
   quickFilter: "all" | "live" | "tomorrow";
-  lang?: "de" | "en";
+  lang: SiteLanguage;
   eventId?: string | null;
 }
 
@@ -31,14 +50,11 @@ export function buildOverloadedUrl(options: BuildUrlOptions): string {
     eventId = null,
   } = options;
 
-  const isVenuePage = currentPath.startsWith("/venue/");
-  const isWeekendPage = currentPath === "/weekend";
+  // The language is part of the path (/en/…), never a query parameter
+  const basePath = splitLanguagePath(currentPath).path;
+  const isVenuePage = basePath.startsWith("/venue/");
+  const isWeekendPage = basePath === "/weekend";
   const searchParams = new URLSearchParams();
-
-  // Language parameter
-  if (lang === "en") {
-    searchParams.set("lang", "en");
-  }
 
   // Event ID parameter
   if (eventId) {
@@ -49,7 +65,7 @@ export function buildOverloadedUrl(options: BuildUrlOptions): string {
 
   if (isVenuePage) {
     // Retain venue path and overload with category, time, and free params
-    targetPath = currentPath;
+    targetPath = basePath;
     if (category !== "all" && CATEGORY_TO_SLUG[category]) {
       searchParams.set("category", CATEGORY_TO_SLUG[category]);
     }
@@ -102,8 +118,9 @@ export function buildOverloadedUrl(options: BuildUrlOptions): string {
     }
   }
 
+  const localized = localizePath(targetPath, lang);
   const queryStr = searchParams.toString();
-  return queryStr ? `${targetPath}?${queryStr}` : targetPath;
+  return queryStr ? `${localized}?${queryStr}` : localized;
 }
 
 /**
@@ -111,11 +128,12 @@ export function buildOverloadedUrl(options: BuildUrlOptions): string {
  * Used on popstate and initial direct URL load.
  */
 export function parseUrlFilters(
-  pathname: string,
+  rawPathname: string,
   search: string | URLSearchParams
 ): ParsedUrlFilters {
   const searchParams =
     typeof search === "string" ? new URLSearchParams(search) : search;
+  const { lang, path: pathname } = splitLanguagePath(rawPathname);
 
   let category = "all";
   let onlyFree = false;
@@ -151,10 +169,6 @@ export function parseUrlFilters(
       category = SLUG_TO_CATEGORY[slug];
     }
   }
-
-  const langParam = searchParams.get("lang");
-  const lang: "de" | "en" | undefined =
-    langParam === "en" ? "en" : langParam === "de" ? "de" : undefined;
 
   const eventId = searchParams.get("event") || null;
 

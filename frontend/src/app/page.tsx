@@ -1,32 +1,12 @@
-import EventMap from "@/components/EventMap";
-import {
-  getInitialEvents,
-  generateEventJsonLd,
-  siteUrl,
-} from "@/lib/events";
-import { serializeJsonLd } from "@/lib/json-ld";
+import { HomePage, homeMetadata } from "@/lib/site-pages";
 
 // Cache the rendered page and refresh it every 5 minutes (ISR). Filters in the
-// query string (?when=, ?free=, ?category=, ?lang=, ?event=) are applied in the
-// browser by EventMap, so the server never needs to read them.
+// query string (?when=, ?free=, ?category=, ?event=) are applied in the browser.
 export const revalidate = 300;
 
-export default async function Home() {
-  const initialEvents = await getInitialEvents();
-  // Shared with the browser so its first render matches this (cached) HTML
-  const renderedAt = new Date().toISOString();
-  const eventJsonLd = generateEventJsonLd(initialEvents, siteUrl);
+// German homepage
+export const metadata = homeMetadata("de");
 
-  return (
-    <main className="main-wrapper">
-      {eventJsonLd && (
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: serializeJsonLd(eventJsonLd) }}
-        />
-      )}
-
-      <EventMap initialEvents={initialEvents} renderedAt={renderedAt} />
-    </main>
-  );
+export default function Page() {
+  return <HomePage lang="de" />;
 }

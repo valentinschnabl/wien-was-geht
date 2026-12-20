@@ -54,6 +54,19 @@ const nextConfig: NextConfig = {
   async headers() {
     return [{ source: "/(.*)", headers: securityHeaders }];
   },
+  // English used to be "?lang=en" on the German URLs; it now has its own /en pages
+  async redirects() {
+    const hasLangEn = [{ type: "query" as const, key: "lang", value: "en" }];
+    return [
+      { source: "/", has: hasLangEn, destination: "/en", permanent: true },
+      {
+        source: "/:path((?!en$|en/|_next/|api/).+)",
+        has: hasLangEn,
+        destination: "/en/:path",
+        permanent: true,
+      },
+    ];
+  },
 };
 
 export default nextConfig;

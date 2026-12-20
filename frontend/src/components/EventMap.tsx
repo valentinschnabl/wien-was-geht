@@ -9,7 +9,7 @@ import LanguageSwitcher from "./LanguageSwitcher";
 import ThemeToggle from "./ThemeToggle";
 import type { EventRecord, UserLocation } from "./MapView";
 import { calculateDistanceKm } from "@/lib/distance";
-import { buildOverloadedUrl, parseUrlFilters } from "@/lib/routing";
+import { buildOverloadedUrl, localizePath, parseUrlFilters } from "@/lib/routing";
 import { getVenueSlug, toEventRecord } from "@/lib/events";
 import { getPageCopy } from "@/lib/page-copy";
 import {
@@ -56,6 +56,8 @@ export interface EventMapProps {
    * full list loads in the browser as soon as a visitor filters beyond the page.
    */
   partialEvents?: boolean;
+  /** Page language: German pages live at "/", English ones under "/en" */
+  initialLanguage?: Language;
   /** Evergreen venue details shown on venue pages (address, short description, website) */
   venueInfo?: {
     name: string;
@@ -76,8 +78,10 @@ export default function EventMap({
   renderedAt,
   partialEvents = false,
   venueInfo,
+  initialLanguage = "de",
 }: EventMapProps) {
-  const [language, setLanguage] = useState<Language>("de");
+  // The language comes from the URL (/en/… = English), so server and browser agree
+  const [language] = useState<Language>(initialLanguage);
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [events, setEvents] = useState<EventRecord[]>(initialEvents);
   const [loading, setLoading] = useState(initialEvents.length === 0 && !partialEvents);
@@ -126,28 +130,14 @@ export default function EventMap({
   };
 
 
-  // Initialize language from URL query parameter (?lang=en) or default to German
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const params = new URLSearchParams(window.location.search);
-    const lang = params.get("lang");
-    if (lang === "en" || lang === "de") {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setLanguage(lang);
-    }
-  }, []);
-
+  // Switching language opens the same page in the other language (/… ↔ /en/…),
+  // keeping active filters and an opened event.
   const handleLanguageChange = (newLang: Language) => {
-    setLanguage(newLang);
-    if (typeof window !== "undefined") {
-      const url = new URL(window.location.href);
-      if (newLang === "en") {
-        url.searchParams.set("lang", "en");
-      } else {
-        url.searchParams.delete("lang");
-      }
-      window.history.replaceState({}, "", url.toString());
-    }
+    if (newLang === language || typeof window === "undefined") return;
+    const url = new URL(window.location.href);
+    url.searchParams.delete("lang");
+    const query = url.searchParams.toString();
+    window.location.assign(`${localizePath(url.pathname, newLang)}${query ? `?${query}` : ""}`);
   };
 
   // Initialize theme from localStorage or default strictly to Light (White) mode on start
@@ -295,7 +285,7 @@ export default function EventMap({
       category: newCategory,
       onlyFree: newOnlyFree,
       quickFilter: newQuickFilter,
-      lang: currentUrl.searchParams.get("lang") === "en" || language === "en" ? "en" : "de",
+      lang: language,
     });
 
     const currentUrlRelative = currentUrl.pathname + (currentUrl.search ? currentUrl.search : "");
@@ -338,6 +328,10 @@ export default function EventMap({
     updateBrowserUrl(nextCategory, nextOnlyFree, nextQuickFilter);
   };
 
+  // Links carrying filter parameters (?free=, ?when=, ?category=) are duplicates of
+  // the clean topic pages; nofollow keeps search engines on the canonical URLs.
+  const filterRel = (href: string) => (href.includes("?") ? "nofollow" : undefined);
+
   // Counts on hub pages would only cover the page's own events, so show them once
   // the full list is loaded (e.g. "Musik (0)" on a venue page would be misleading)
   const chipCount = (n: number) => (hasFullData ? ` (${n})` : "");
@@ -355,7 +349,7 @@ export default function EventMap({
   const venueHref = (venueName: string | null | undefined) => {
     const slug = getVenueSlug(venueName);
     if (!slug) return undefined;
-    return `/venue/${slug}${language === "en" ? "?lang=en" : ""}`;
+    return localizePath(`/venue/${slug}`, language);
   };
 
   // Handle browser Back/Forward navigation (popstate)
@@ -367,9 +361,6 @@ export default function EventMap({
       ensureFullData();
 
       // 1. Language sync
-      if (parsed.lang) {
-        setLanguage(parsed.lang);
-      }
 
       // 2. Event selection sync
       if (parsed.eventId) {
@@ -706,7 +697,11 @@ export default function EventMap({
       <header className="app-header-clean">
         <div className="header-branding">
           <div className="city-badge-row">
-            <a href="/" style={{ textDecoration: "none", color: "inherit" }} title="WienWasGeht — Startseite">
+            <a
+              href={localizePath("/", language)}
+              style={{ textDecoration: "none", color: "inherit" }}
+              title={language === "de" ? "WienWasGeht — Startseite" : "WienWasGeht — Home"}
+            >
               <span className="header-title">{t.appTitle}</span>
             </a>
             <span className="stats-pill">
@@ -757,6 +752,7 @@ export default function EventMap({
         <div className="category-chips-scroll">
           <a
             href={filterHref(selectedCategory, onlyFree, "all")}
+            rel={filterRel(filterHref(selectedCategory, onlyFree, "all"))}
             className={`cat-chip ${quickFilter === "all" ? "active" : ""}`}
             onClick={(e) => handleFilterLinkClick(e, selectedCategory, onlyFree, "all")}
           >
@@ -781,6 +777,7 @@ export default function EventMap({
 
           <a
             href={filterHref(selectedCategory, onlyFree, nextTomorrowFilter)}
+            rel={filterRel(filterHref(selectedCategory, onlyFree, nextTomorrowFilter))}
             className={`cat-chip cat-chip-tomorrow ${quickFilter === "tomorrow" ? "active" : ""}`}
             onClick={(e) => handleFilterLinkClick(e, selectedCategory, onlyFree, nextTomorrowFilter)}
           >
@@ -790,6 +787,7 @@ export default function EventMap({
 
           <a
             href={filterHref(selectedCategory, !onlyFree, quickFilter)}
+            rel={filterRel(filterHref(selectedCategory, !onlyFree, quickFilter))}
             className={`cat-chip cat-chip-free ${onlyFree ? "active" : ""}`}
             onClick={(e) => handleFilterLinkClick(e, selectedCategory, !onlyFree, quickFilter)}
           >
@@ -804,6 +802,7 @@ export default function EventMap({
               <a
                 key={chip.key}
                 href={filterHref(nextCategory, onlyFree, quickFilter)}
+                rel={filterRel(filterHref(nextCategory, onlyFree, quickFilter))}
                 className={`cat-chip ${isActive ? "active" : ""}`}
                 onClick={(e) => handleFilterLinkClick(e, nextCategory, onlyFree, quickFilter)}
               >

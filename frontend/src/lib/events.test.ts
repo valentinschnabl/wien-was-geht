@@ -61,9 +61,11 @@ describe("events.ts — Category and Venue Hubs & Structured Data", () => {
     it("should have complete SEO metadata for every category", () => {
       for (const [slug, config] of Object.entries(CATEGORIES_CONFIG)) {
         expect(config.name).toBeTruthy();
-        // The root layout template appends "| WienWasGeht"
-        expect(config.title).not.toContain("WienWasGeht");
-        expect(config.description.length).toBeGreaterThan(30);
+        // German and English texts; the root layout template appends "| WienWasGeht"
+        for (const lang of ["de", "en"] as const) {
+          expect(config.seo[lang].title).not.toContain("WienWasGeht");
+          expect(config.seo[lang].description.length).toBeGreaterThan(30);
+        }
         expect(config.heading).toBeTruthy();
 
         if (slug === "free") {
@@ -89,9 +91,12 @@ describe("events.ts — Category and Venue Hubs & Structured Data", () => {
       for (const [, config] of Object.entries(LOCATIONS_CONFIG)) {
         expect(config.name).toBeTruthy();
         expect(config.searchTerm).toBeTruthy();
-        // The root layout template appends "| WienWasGeht"
-        expect(config.title).not.toContain("WienWasGeht");
-        expect(config.description).toBeTruthy();
+        // German and English texts; the root layout template appends "| WienWasGeht"
+        for (const lang of ["de", "en"] as const) {
+          expect(config.seo[lang].title).not.toContain("WienWasGeht");
+          expect(config.seo[lang].description.length).toBeGreaterThan(30);
+        }
+        expect(config.aboutEn.length).toBeGreaterThan(80);
         // Evergreen details so venue pages have content even without events
         expect(config.address).toBeTruthy();
         expect(config.postalCode).toMatch(/^1\d{2}0$/);

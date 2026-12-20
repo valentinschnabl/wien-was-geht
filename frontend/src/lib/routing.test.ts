@@ -118,14 +118,18 @@ describe("Routing & Dynamic URL Parameter Overloading", () => {
       expect(url).toBe("/weekend?category=nightlife&free=true");
     });
 
-    it("should preserve English language parameter '?lang=en'", () => {
-      const url = buildOverloadedUrl({
-        category: "Nightlife",
-        quickFilter: "tomorrow",
-        onlyFree: true,
-        lang: "en",
-      });
-      expect(url).toBe("/category/nightlife?lang=en&free=true&when=tomorrow");
+    it("should put English URLs under /en instead of a ?lang= parameter", () => {
+      expect(
+        buildOverloadedUrl({ category: "Nightlife", quickFilter: "tomorrow", onlyFree: true, lang: "en" })
+      ).toBe("/en/category/nightlife?free=true&when=tomorrow");
+      expect(buildOverloadedUrl({ lang: "en" })).toBe("/en");
+      expect(buildOverloadedUrl({ quickFilter: "tomorrow", lang: "en" })).toBe("/en/tomorrow");
+      // Staying on an English venue page keeps the prefix once
+      expect(buildOverloadedUrl({ currentPath: "/en/venue/flex", onlyFree: true, lang: "en" })).toBe(
+        "/en/venue/flex?free=true"
+      );
+      // Switching an English venue page's filters to German drops the prefix
+      expect(buildOverloadedUrl({ currentPath: "/en/venue/flex", lang: "de" })).toBe("/venue/flex");
     });
 
     it("should include event ID parameter '?event=<id>' when provided", () => {
@@ -138,13 +142,21 @@ describe("Routing & Dynamic URL Parameter Overloading", () => {
   });
 
   describe("parseUrlFilters", () => {
+    it("should read the language from the /en prefix", () => {
+      expect(parseUrlFilters("/en/category/nightlife", "").lang).toBe("en");
+      expect(parseUrlFilters("/en/category/nightlife", "").category).toBe("Nightlife");
+      expect(parseUrlFilters("/en/tomorrow", "").quickFilter).toBe("tomorrow");
+      expect(parseUrlFilters("/en", "").lang).toBe("en");
+      expect(parseUrlFilters("/category/nightlife", "").lang).toBe("de");
+    });
+
     it("should parse default root URL '/' into all-default state", () => {
       const parsed = parseUrlFilters("/", "");
       expect(parsed).toEqual({
         category: "all",
         onlyFree: false,
         quickFilter: "all",
-        lang: undefined,
+        lang: "de",
         eventId: null,
       });
     });
@@ -172,7 +184,7 @@ describe("Routing & Dynamic URL Parameter Overloading", () => {
     });
 
     it("should parse overloaded query parameters correctly", () => {
-      const parsed = parseUrlFilters("/category/nightlife", "?when=tomorrow&free=true&lang=en&event=ev123");
+      const parsed = parseUrlFilters("/en/category/nightlife", "?when=tomorrow&free=true&event=ev123");
       expect(parsed).toEqual({
         category: "Nightlife",
         onlyFree: true,
@@ -191,7 +203,7 @@ describe("Routing & Dynamic URL Parameter Overloading", () => {
         category: "Music",
         onlyFree: true,
         quickFilter: "tomorrow",
-        lang: undefined,
+        lang: "de",
         eventId: null,
       });
     });

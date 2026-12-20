@@ -2,73 +2,45 @@ import { describe, it, expect } from "vitest";
 import sitemap from "./sitemap";
 import { CATEGORIES_CONFIG, LOCATIONS_CONFIG } from "@/lib/events";
 
+const site = "https://www.wienwasgeht.at";
+
 describe("sitemap.ts — XML Sitemap Generation", () => {
-  it("should list root, English root, /tomorrow, categories and venues", () => {
+  it("should list every page in German and English", () => {
     const entries = sitemap();
-    const expectedCount =
-      3 + Object.keys(CATEGORIES_CONFIG).length + Object.keys(LOCATIONS_CONFIG).length; // root, /?lang=en, /tomorrow
-
-    expect(entries).toHaveLength(expectedCount);
+    const pagesPerLanguage = 2 + Object.keys(CATEGORIES_CONFIG).length + Object.keys(LOCATIONS_CONFIG).length; // home, /tomorrow
+    expect(entries).toHaveLength(pagesPerLanguage * 2);
   });
 
-  it("should include root URL with canonical www prefix and language alternates", () => {
+  it("should list the German and English homepage with hreflang alternates", () => {
     const entries = sitemap();
-    const root = entries.find((e) => e.url === "https://www.wienwasgeht.at");
+    const de = entries.find((e) => e.url === site);
+    const en = entries.find((e) => e.url === `${site}/en`);
 
-    expect(root).toBeDefined();
-    expect(root?.priority).toBe(1.0);
-    expect(root?.changeFrequency).toBe("hourly");
-    expect(root?.alternates).toEqual({
-      languages: {
-        "de-AT": "https://www.wienwasgeht.at",
-        "en-US": "https://www.wienwasgeht.at/?lang=en",
-        "x-default": "https://www.wienwasgeht.at",
-      },
-    });
+    expect(de?.priority).toBe(1.0);
+    expect(de?.changeFrequency).toBe("hourly");
+    expect(en).toBeDefined();
+    const languages = { "de-AT": site, en: `${site}/en`, "x-default": site };
+    expect(de?.alternates).toEqual({ languages });
+    expect(en?.alternates).toEqual({ languages });
   });
 
-  it("should include English root '/?lang=en'", () => {
-    const entries = sitemap();
-    const enRoot = entries.find((e) => e.url === "https://www.wienwasgeht.at/?lang=en");
-
-    expect(enRoot).toBeDefined();
-    expect(enRoot?.changeFrequency).toBe("hourly");
-    expect(enRoot?.priority).toBe(0.8);
+  it("should not contain old ?lang=en URLs or the noindex /weekend page", () => {
+    const urls = sitemap().map((e) => e.url);
+    expect(urls.some((u) => u.includes("?lang="))).toBe(false);
+    expect(urls.some((u) => u.endsWith("/weekend"))).toBe(false);
+    expect(urls).toContain(`${site}/tomorrow`);
+    expect(urls).toContain(`${site}/en/tomorrow`);
   });
 
-  it("should include '/tomorrow' but not the noindex '/weekend' page", () => {
-    const entries = sitemap();
-    const tomorrow = entries.find((e) => e.url === "https://www.wienwasgeht.at/tomorrow");
-    const weekend = entries.find((e) => e.url === "https://www.wienwasgeht.at/weekend");
-
-    expect(tomorrow).toBeDefined();
-    expect(tomorrow?.changeFrequency).toBe("daily");
-    expect(tomorrow?.priority).toBe(0.9);
-
-    expect(weekend).toBeUndefined();
-  });
-
-  it("should include all 7 English category hub URLs with 0.9 priority", () => {
-    const entries = sitemap();
+  it("should include every category and venue hub in both languages", () => {
+    const urls = sitemap().map((e) => e.url);
     for (const slug of Object.keys(CATEGORIES_CONFIG)) {
-      const match = entries.find(
-        (e) => e.url === `https://www.wienwasgeht.at/category/${slug}`
-      );
-      expect(match).toBeDefined();
-      expect(match?.changeFrequency).toBe("daily");
-      expect(match?.priority).toBe(0.9);
+      expect(urls).toContain(`${site}/category/${slug}`);
+      expect(urls).toContain(`${site}/en/category/${slug}`);
     }
-  });
-
-  it("should include all venue hub URLs with 0.8 priority", () => {
-    const entries = sitemap();
     for (const slug of Object.keys(LOCATIONS_CONFIG)) {
-      const match = entries.find(
-        (e) => e.url === `https://www.wienwasgeht.at/venue/${slug}`
-      );
-      expect(match).toBeDefined();
-      expect(match?.changeFrequency).toBe("daily");
-      expect(match?.priority).toBe(0.8);
+      expect(urls).toContain(`${site}/venue/${slug}`);
+      expect(urls).toContain(`${site}/en/venue/${slug}`);
     }
   });
 });

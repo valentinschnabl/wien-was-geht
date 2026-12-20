@@ -46,14 +46,7 @@ export const metadata: Metadata = {
     address: false,
     telephone: false,
   },
-  alternates: {
-    canonical: "/",
-    languages: {
-      "de-AT": "/",
-      "en-US": "/?lang=en",
-      "x-default": "/",
-    },
-  },
+  // canonical + hreflang (de-AT / en) are set per page in lib/site-pages.tsx
   openGraph: {
     title: "Events heute in Wien — Veranstaltungen & Live-Karte | WienWasGeht",
     description:

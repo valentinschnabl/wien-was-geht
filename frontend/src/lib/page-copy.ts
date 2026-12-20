@@ -1,4 +1,5 @@
 import { LOCATIONS_CONFIG } from "./events";
+import { splitLanguagePath } from "./routing";
 import type { Language } from "./i18n";
 
 export interface PageCopyInput {
@@ -92,7 +93,8 @@ const CATEGORY_COPY: Record<
   },
 };
 
-function venueFromPath(pathname: string) {
+function venueFromPath(rawPathname: string) {
+  const pathname = splitLanguagePath(rawPathname).path;
   if (!pathname.startsWith("/venue/")) return undefined;
   const slug = pathname.replace("/venue/", "").replace(/\/$/, "");
   return LOCATIONS_CONFIG[slug];
